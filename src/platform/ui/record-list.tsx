@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ChevronRight, Search } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import type { StatusDef } from "../registry";
+import { enter } from "./motion";
 import { StatusBadge, TONE } from "./status-badge";
 
 export interface ListColumn {
@@ -16,8 +22,15 @@ export interface ListRow {
   cells: Record<string, string>;
 }
 
-/** Counts per status (header bar) + status filter chips + search + table. */
-export function RecordList(p: { title: string; basePath: string; statuses: StatusDef[]; columns: ListColumn[]; rows: ListRow[] }) {
+/** Counts per status (clickable header cards) + search + status chips + table. */
+export function RecordList(p: {
+  title: string;
+  description?: string;
+  basePath: string;
+  statuses: StatusDef[];
+  columns: ListColumn[];
+  rows: ListRow[];
+}) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const counts = useMemo(() => {
@@ -30,67 +43,107 @@ export function RecordList(p: { title: string; basePath: string; statuses: Statu
       (!status || r.status === status) &&
       (!q || [r.id, ...Object.values(r.cells)].join(" ").toLowerCase().includes(q.toLowerCase()))
   );
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-full border px-3 py-1 text-xs font-medium transition-all hover:-translate-y-px hover:shadow-sm",
+      active ? "border-primary bg-primary text-primary-foreground shadow-sm" : "bg-card text-muted-foreground hover:text-foreground"
+    );
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <h1 className="text-xl font-semibold">{p.title}</h1>
-        <div className="ml-auto flex gap-2" data-testid="status-counts">
+    <div className="space-y-5">
+      <div {...enter(0)}>
+        <h1 className="text-2xl font-semibold tracking-tight">{p.title}</h1>
+        {p.description && <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="status-counts">
+        {p.statuses.map((s, i) => {
+          const e = enter(i + 1, 60);
+          const active = status === s.value;
+          return (
+            <button
+              key={s.value}
+              onClick={() => setStatus(active ? null : s.value)}
+              style={e.style}
+              className={cn(
+                e.className,
+                "group rounded-xl border bg-card p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md",
+                active && "border-primary ring-2 ring-primary/20"
+              )}
+            >
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <span className={cn("size-2 rounded-full", TONE[s.tone].dot)} />
+                {s.label}
+              </div>
+              <div key={counts[s.value] ?? 0} className="animate-pop mt-2 text-3xl font-semibold tabular-nums tracking-tight">
+                {counts[s.value] ?? 0}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div {...enter(5)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Search"
+              className="h-9 w-72 bg-card pl-8"
+              placeholder="Search by customer, order, reason..."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          <button onClick={() => setStatus(null)} className={chip(status === null)}>
+            All ({p.rows.length})
+          </button>
           {p.statuses.map((s) => (
-            <div key={s.value} className={`rounded-md border px-3 py-1 text-center ${TONE[s.tone]}`}>
-              <div className="text-lg font-semibold leading-tight">{counts[s.value] ?? 0}</div>
-              <div className="text-[11px]">{s.label}</div>
-            </div>
+            <button key={s.value} onClick={() => setStatus(status === s.value ? null : s.value)} className={chip(status === s.value)}>
+              {s.label} ({counts[s.value] ?? 0})
+            </button>
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          className="w-64 rounded-md border px-3 py-1.5 text-sm"
-          placeholder="Search..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <button onClick={() => setStatus(null)} className={`rounded-full border px-3 py-1 text-xs ${status === null ? "bg-slate-900 text-white" : "bg-white"}`}>
-          All ({p.rows.length})
-        </button>
-        {p.statuses.map((s) => (
-          <button
-            key={s.value}
-            onClick={() => setStatus(status === s.value ? null : s.value)}
-            className={`rounded-full border px-3 py-1 text-xs ${status === s.value ? "bg-slate-900 text-white" : "bg-white"}`}
-          >
-            {s.label} ({counts[s.value] ?? 0})
-          </button>
-        ))}
-      </div>
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-3 py-2">ID</th>
-              {p.columns.map((c) => (
-                <th key={c.key} className={`px-3 py-2 ${c.align === "right" ? "text-right" : ""}`}>{c.label}</th>
-              ))}
-              <th className="px-3 py-2">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium">
-                  <Link className="text-blue-700 hover:underline" href={`${p.basePath}/${r.id}`}>{r.id}</Link>
-                </td>
+
+      <div {...enter(6)}>
+        <Card className="overflow-x-auto py-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className="pl-4">ID</TableHead>
                 {p.columns.map((c) => (
-                  <td key={c.key} className={`px-3 py-2 ${c.align === "right" ? "text-right tabular-nums" : ""}`}>{r.cells[c.key]}</td>
+                  <TableHead key={c.key} className={c.align === "right" ? "text-right" : ""}>{c.label}</TableHead>
                 ))}
-                <td className="px-3 py-2"><StatusBadge status={r.status} statuses={p.statuses} /></td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr><td className="px-3 py-6 text-center text-slate-500" colSpan={p.columns.length + 2}>No records match.</td></tr>
-            )}
-          </tbody>
-        </table>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-8" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r, i) => {
+                const e = enter(i, 25);
+                return (
+                  <TableRow key={r.id} style={e.style} className={cn(e.className, "group relative cursor-pointer")}>
+                    <TableCell className="pl-4 font-medium">
+                      <Link className="text-primary after:absolute after:inset-0" href={`${p.basePath}/${r.id}`}>{r.id}</Link>
+                    </TableCell>
+                    {p.columns.map((c) => (
+                      <TableCell key={c.key} className={c.align === "right" ? "text-right font-medium tabular-nums" : ""}>{r.cells[c.key]}</TableCell>
+                    ))}
+                    <TableCell><StatusBadge status={r.status} statuses={p.statuses} /></TableCell>
+                    <TableCell className="pr-3 text-muted-foreground">
+                      <ChevronRight className="size-4 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {rows.length === 0 && (
+                <TableRow>
+                  <TableCell className="py-10 text-center text-muted-foreground" colSpan={p.columns.length + 3}>No records match.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Card>
       </div>
     </div>
   );

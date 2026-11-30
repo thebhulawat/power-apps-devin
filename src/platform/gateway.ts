@@ -13,6 +13,8 @@ export interface ActionContext {
   recordType: string;
   recordId: string;
   note?: string | null;
+  /** Seed only: backdated audit timestamp. */
+  at?: Date;
 }
 
 /**
@@ -37,6 +39,7 @@ export async function runAction<T>(
       recordType: ctx.recordType,
       recordId: ctx.recordId,
       note: ctx.note,
+      at: ctx.at,
       before,
       after,
     });

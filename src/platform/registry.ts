@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { can } from "./permissions";
 import type { CurrentUser } from "./types";
 
@@ -15,6 +15,8 @@ export interface AppManifest {
   id: string;
   name: string;
   description: string;
+  /** Icon for the home page tile (any lucide-react icon). */
+  icon?: ComponentType<{ className?: string }>;
   /** Permission required to open the app. */
   viewPermission: string;
   statuses: StatusDef[];

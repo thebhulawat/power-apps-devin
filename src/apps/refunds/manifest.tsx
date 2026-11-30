@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ReceiptText } from "lucide-react";
 import { pendingApproval } from "@/platform/approvals";
 import { db } from "@/platform/db";
 import { can } from "@/platform/permissions";
@@ -25,6 +26,7 @@ export const refundsApp: AppManifest = {
   id: APP_ID,
   name: "Refunds",
   description: "Review customer refunds. Over $500 needs a second approver.",
+  icon: ReceiptText,
   viewPermission: "refunds:view",
   statuses,
   sensitiveFields: {
@@ -39,6 +41,7 @@ export const refundsApp: AppManifest = {
     return (
       <RecordList
         title="Refunds"
+        description="Refunds over $500 need a second approver. Customer emails are masked."
         basePath={`/apps/${APP_ID}`}
         statuses={statuses}
         columns={[
@@ -93,6 +96,7 @@ export const refundsApp: AppManifest = {
         appId={APP_ID}
         appName="Refunds"
         recordId={r.id}
+        title={`${r.customerName} · ${usd(r.amountCents)}`}
         status={r.status}
         statuses={statuses}
         fields={[

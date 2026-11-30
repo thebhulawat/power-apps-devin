@@ -22,8 +22,8 @@ async function load(id: string) {
   return r;
 }
 
-function ctx(user: CurrentUser, action: RefundAction, id: string, note: string) {
-  return { user, permission: `${APP_ID}:${action}`, app: APP_ID, action, recordType: RECORD_TYPE, recordId: id, note };
+function ctx(user: CurrentUser, action: RefundAction, id: string, note: string, at?: Date) {
+  return { at, user, permission: `${APP_ID}:${action}`, app: APP_ID, action, recordType: RECORD_TYPE, recordId: id, note };
 }
 
 export async function listRefunds(user: CurrentUser) {
@@ -37,9 +37,9 @@ export async function getRefund(user: CurrentUser, id: string) {
 }
 
 /** Single-person approval. Only allowed at or below the threshold. */
-export async function approveRefund(user: CurrentUser, id: string, note: string) {
+export async function approveRefund(user: CurrentUser, id: string, note: string, at?: Date) {
   const n = requireNote(note);
-  return runAction(ctx(user, "approve", id, n), async (tx) => {
+  return runAction(ctx(user, "approve", id, n, at), async (tx) => {
     const r = await load(id);
     if (r.status !== "pending") throw new RuleError(`Cannot approve a refund that is ${r.status}.`);
     if (r.amountCents > THRESHOLD_CENTS) {
@@ -51,9 +51,9 @@ export async function approveRefund(user: CurrentUser, id: string, note: string)
 }
 
 /** Over the threshold: ask for a second approver. */
-export async function proposeRefund(user: CurrentUser, id: string, note: string) {
+export async function proposeRefund(user: CurrentUser, id: string, note: string, at?: Date) {
   const n = requireNote(note);
-  return runAction(ctx(user, "propose", id, n), async (tx) => {
+  return runAction(ctx(user, "propose", id, n, at), async (tx) => {
     const r = await load(id);
     if (r.status !== "pending") throw new RuleError(`Cannot propose a refund that is ${r.status}.`);
     if (r.amountCents <= THRESHOLD_CENTS) {
@@ -65,9 +65,9 @@ export async function proposeRefund(user: CurrentUser, id: string, note: string)
   });
 }
 
-export async function secondApproveRefund(user: CurrentUser, id: string, note: string) {
+export async function secondApproveRefund(user: CurrentUser, id: string, note: string, at?: Date) {
   const n = requireNote(note);
-  return runAction(ctx(user, "second_approve", id, n), async (tx) => {
+  return runAction(ctx(user, "second_approve", id, n, at), async (tx) => {
     const r = await load(id);
     if (r.status !== "pending_approval") throw new RuleError("This refund is not waiting for a second approver.");
     const a = await decideApproval(tx, { app: APP_ID, recordId: id, approver: user, decision: "approved", note: n });
@@ -80,9 +80,9 @@ export async function secondApproveRefund(user: CurrentUser, id: string, note: s
   });
 }
 
-export async function rejectRefund(user: CurrentUser, id: string, note: string) {
+export async function rejectRefund(user: CurrentUser, id: string, note: string, at?: Date) {
   const n = requireNote(note);
-  return runAction(ctx(user, "reject", id, n), async (tx) => {
+  return runAction(ctx(user, "reject", id, n, at), async (tx) => {
     const r = await load(id);
     if (r.status === "pending_approval") {
       await decideApproval(tx, { app: APP_ID, recordId: id, approver: user, decision: "rejected", note: n });
