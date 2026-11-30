@@ -21,7 +21,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           <input name="q" defaultValue={q} placeholder="Search record, user, action" className="w-64 rounded-md border px-3 py-1.5 text-sm" />
         </form>
       </div>
-      <div className="overflow-hidden rounded-lg border bg-white">
+      <div className="overflow-x-auto rounded-lg border bg-white">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
             <tr>
