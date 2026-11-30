@@ -73,7 +73,7 @@ export async function secondApproveRefund(user: CurrentUser, id: string, note: s
     const a = await decideApproval(tx, { app: APP_ID, recordId: id, approver: user, decision: "approved", note: n });
     const result = await tx.refund.update({ where: { id }, data: { status: "approved" } });
     return {
-      before: { status: r.status },
+      before: { status: r.status, proposedBy: a.requesterId },
       after: { status: result.status, proposedBy: a.requesterId, approvedBy: user.id },
       result,
     };
