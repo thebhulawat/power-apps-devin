@@ -9,7 +9,7 @@ npm install && npm run setup && npm run dev   # http://localhost:3000
 npm test
 ```
 
-All data is fake and seeded. Sign in at `/login` with any seeded account (`ana@`, `ben@`, `priya@`, `omar@`, `ada@example.test`); the shared prototype password is `Demo-Refunds-2026`. Company SSO is not wired in.
+All data is fake and seeded. Sign in at `/login` with any seeded account (`ana@`, `ben@`, `priya@`, `omar@`, `ada@example.test`); the shared prototype password is `qwerty123`. Company SSO is not wired in.
 
 - `src/platform`: shared control plane and UI
 - `src/apps/refunds`: the Refunds app (`brief.md` describes its rules)

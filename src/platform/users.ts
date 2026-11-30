@@ -3,7 +3,7 @@ import { db } from "./db";
 import type { CurrentUser, Role } from "./types";
 
 /** Dummy accounts for the prototype. Every account uses DEMO_PASSWORD. */
-export const DEMO_PASSWORD = "Demo-Refunds-2026";
+export const DEMO_PASSWORD = "qwerty123";
 
 export const SEED_USERS: { id: string; name: string; email: string; role: Role }[] = [
   { id: "u-ana", name: "Ana Analyst", email: "ana@example.test", role: "analyst" },

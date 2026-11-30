@@ -5,11 +5,9 @@ import { Loader2, Lock, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import { signInAction } from "../actions";
-import { initials, ROLE_STYLE } from "./motion";
 
-export function LoginForm({ demo }: { demo: { accounts: { name: string; email: string; role: string }[]; password: string } }) {
+export function LoginForm() {
   const [state, action, pending] = useActionState(signInAction, {});
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,28 +34,6 @@ export function LoginForm({ demo }: { demo: { accounts: { name: string; email: s
         </Button>
       </form>
 
-      <div>
-        <div className="mb-2 flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          Demo accounts (click to fill)
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <div className="grid gap-1.5">
-          {demo.accounts.map((a) => (
-            <button
-              key={a.email}
-              type="button"
-              onClick={() => { setEmail(a.email); setPassword(demo.password); }}
-              className="flex items-center gap-2.5 rounded-lg border bg-card px-2.5 py-1.5 text-left text-sm transition-all hover:-translate-y-px hover:border-primary/40 hover:shadow-sm"
-            >
-              <span className={cn("grid size-6 place-items-center rounded-full text-[10px] font-semibold", ROLE_STYLE[a.role])}>{initials(a.name)}</span>
-              <span className="font-medium">{a.name}</span>
-              <span className="text-xs text-muted-foreground">{a.email}</span>
-              <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", ROLE_STYLE[a.role])}>{a.role}</span>
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

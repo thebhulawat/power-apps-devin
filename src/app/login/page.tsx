@@ -3,7 +3,6 @@ import { LayoutGrid } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOptionalUser } from "@/platform/session";
 import { LoginForm } from "@/platform/ui/login-form";
-import { DEMO_PASSWORD, SEED_USERS } from "@/platform/users";
 
 export default async function LoginPage() {
   if (await getOptionalUser()) redirect("/");
@@ -25,7 +24,7 @@ export default async function LoginPage() {
             <CardDescription>Use your work account. Every sign-in is recorded in the audit log.</CardDescription>
           </CardHeader>
           <CardContent>
-            <LoginForm demo={{ accounts: SEED_USERS.map(({ name, email, role }) => ({ name, email, role })), password: DEMO_PASSWORD }} />
+            <LoginForm />
           </CardContent>
         </Card>
         <p className="mt-4 text-center text-xs text-muted-foreground">Prototype: all accounts and data are fake.</p>
