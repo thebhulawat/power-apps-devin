@@ -8,9 +8,6 @@ export default async function LoginPage() {
   if (await getOptionalUser()) redirect("/");
   return (
     <div className="relative grid min-h-[calc(100vh-3rem)] place-items-center">
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-[-10%] left-1/2 size-[520px] -translate-x-1/2 animate-pulse rounded-full bg-primary/20 blur-3xl [animation-duration:6s]" />
-      </div>
       <div className="w-full max-w-md animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-700">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <span className="grid size-11 place-items-center rounded-xl bg-primary text-white shadow-lg shadow-primary/30">
