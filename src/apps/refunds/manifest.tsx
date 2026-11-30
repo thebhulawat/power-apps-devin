@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { pendingApproval } from "@/platform/approvals";
 import { db } from "@/platform/db";
 import { can } from "@/platform/permissions";
 import type { AppManifest, StatusDef } from "@/platform/registry";
@@ -79,7 +80,10 @@ export const refundsApp: AppManifest = {
       if (can(user.role, "refunds:reject")) actions.push({ id: "reject", label: "Reject", tone: "danger" });
     } else if (r.status === "pending_approval") {
       hint = "Waiting for a second approver (approver role, not the proposer).";
-      if (can(user.role, "refunds:second_approve")) {
+      const proposal = await pendingApproval(db, APP_ID, r.id);
+      if (proposal?.requesterId === user.id) {
+        hint = "You proposed this refund. A different approver must decide it.";
+      } else if (can(user.role, "refunds:second_approve")) {
         actions.push({ id: "second_approve", label: "Approve (2nd approver)" });
         actions.push({ id: "reject", label: "Reject", tone: "danger" });
       }
