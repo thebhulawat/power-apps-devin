@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Platform tables (shared by every app) ----------
+
+model User {
+  id    String @id
+  name  String
+  email String @unique
+  role  String // analyst | approver | admin
+}
+
+// Append-only. UPDATE and DELETE are rejected by triggers (src/platform/audit.ts).
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  at         DateTime @default(now())
+  actorId    String
+  actorName  String
+  actorRole  String
+  app        String
+  action     String
+  recordType String
+  recordId   String
+  note       String?
+  before     String? // JSON
+  after      String? // JSON
+
+  @@index([app, recordId])
+}
+
+model ApprovalRequest {
+  id           Int       @id @default(autoincrement())
+  app          String
+  recordType   String
+  recordId     String
+  requesterId  String
+  status       String    @default("pending") // pending | approved | rejected
+  approverId   String?
+  requestNote  String
+  decisionNote String?
+  createdAt    DateTime  @default(now())
+  decidedAt    DateTime?
+
+  @@index([app, recordId])
+}
+
+// ---------- App tables ----------
+
+model Refund {
+  id            String   @id
+  customerName  String
+  customerEmail String
+  orderId       String
+  purchaseDate  DateTime
+  amountCents   Int
+  reason        String
+  status        String   @default("pending") // pending | pending_approval | approved | rejected
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
