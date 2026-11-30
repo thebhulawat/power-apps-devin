@@ -10,11 +10,12 @@ export async function AppHeader() {
   if (!user) return null;
   const links = [{ href: "/", label: "Apps" }];
   if (can(user.role, "platform:audit.view")) links.push({ href: "/audit", label: "Audit log" });
+  if (can(user.role, "platform:permissions.view")) links.push({ href: "/permissions", label: "Roles & permissions" });
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
         <Link href="/" className="group flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
+          <span className="grid size-7 place-items-center rounded-lg bg-primary text-white shadow-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
             <LayoutGrid className="size-4" />
           </span>
           Internal Tools

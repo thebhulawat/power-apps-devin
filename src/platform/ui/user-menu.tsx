@@ -25,7 +25,7 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         className="flex items-center gap-2 rounded-full border bg-card py-1 pr-2.5 pl-1 text-sm shadow-xs transition-all outline-none hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Avatar size="sm">
-          <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-violet-600 text-[10px] font-semibold text-white">
+          <AvatarFallback className="bg-primary text-[10px] font-semibold text-white">
             {initials(name)}
           </AvatarFallback>
         </Avatar>

@@ -13,6 +13,6 @@ export const initials = (name: string) =>
 
 export const ROLE_STYLE: Record<string, string> = {
   analyst: "bg-sky-100 text-sky-800",
-  approver: "bg-violet-100 text-violet-800",
+  approver: "bg-teal-100 text-teal-800",
   admin: "bg-amber-100 text-amber-800",
 };

@@ -26,3 +26,7 @@ const publicFields = { id: true, name: true, email: true, role: true } as const;
 export async function getUser(id: string): Promise<CurrentUser | null> {
   return (await db.user.findUnique({ where: { id }, select: publicFields })) as CurrentUser | null;
 }
+
+export async function listUsers(): Promise<CurrentUser[]> {
+  return (await db.user.findMany({ select: publicFields, orderBy: { name: "asc" } })) as CurrentUser[];
+}
