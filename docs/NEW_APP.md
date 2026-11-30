@@ -93,14 +93,14 @@ npm test
 npm run dev
 ```
 
-In the browser: switch users in the header, walk each rule in the brief, then
+In the browser: sign in as each role, walk each rule in the brief, then
 open **Audit log** as an admin and confirm each step is there.
 
 ## Platform reference
 
 | Need | Use |
 |---|---|
-| Current user | `getCurrentUser()` in `@/platform/session` (SSO stub) |
+| Current user | `getCurrentUser()` in `@/platform/session` (server session set at `/login`) |
 | Permission check | `can` / `assertCan` in `@/platform/permissions` |
 | Mutation + audit | `runAction` in `@/platform/gateway` |
 | Two-person approval | `requestApproval`, `decideApproval` in `@/platform/approvals` |

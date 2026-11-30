@@ -1,55 +1,90 @@
 import Link from "next/link";
+import { Lock, Search, ShieldX } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { browseAudit } from "@/platform/audit";
 import { can } from "@/platform/permissions";
 import { getCurrentUser } from "@/platform/session";
-
-const fmt = (d: Date) => d.toISOString().replace("T", " ").slice(0, 19);
+import { describeChange, formatWhen } from "@/platform/ui/format";
+import { enter, ROLE_STYLE } from "@/platform/ui/motion";
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const user = await getCurrentUser();
   if (!can(user.role, "platform:audit.view")) {
-    return <p className="rounded-md border bg-white p-4 text-sm">The audit log is admin-only. Switch to an admin user.</p>;
+    return (
+      <Card className="mx-auto mt-16 max-w-md animate-in items-center gap-2 p-8 text-center fade-in zoom-in-95 duration-500">
+        <ShieldX className="size-8 text-destructive" />
+        <div className="font-semibold">The audit log is admin-only</div>
+        <p className="text-sm text-muted-foreground">Your role ({user.role}) cannot open it. Sign in as an admin.</p>
+      </Card>
+    );
   }
   const { q } = await searchParams;
   const rows = await browseAudit(user, { q });
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <h1 className="text-xl font-semibold">Audit log</h1>
-        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px]">append-only</span>
-        <form className="ml-auto">
-          <input name="q" defaultValue={q} placeholder="Search record, user, action" className="w-64 rounded-md border px-3 py-1.5 text-sm" />
+    <div className="space-y-5">
+      <div {...enter(0)} className={`${enter(0).className} flex flex-wrap items-end gap-3`}>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <Lock className="size-3" />
+              append-only
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {rows.length} {rows.length === 1 ? "entry" : "entries"}{q ? ` matching “${q}”` : ""}, newest first. Rows cannot be edited or deleted.
+          </p>
+        </div>
+        <form className="relative ml-auto">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input name="q" defaultValue={q} aria-label="Search audit log" placeholder="Search record, person or action" className="h-9 w-72 bg-card pl-8" />
         </form>
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-            <tr>
-              {["#", "When (UTC)", "Who", "Role", "App", "Action", "Record", "Before", "After", "Note"].map((h) => (
-                <th key={h} className="px-3 py-2">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t align-top">
-                <td className="px-3 py-2 text-slate-400">{r.id}</td>
-                <td className="whitespace-nowrap px-3 py-2">{fmt(r.at)}</td>
-                <td className="whitespace-nowrap px-3 py-2">{r.actorName}</td>
-                <td className="px-3 py-2">{r.actorRole}</td>
-                <td className="px-3 py-2">{r.app}</td>
-                <td className="px-3 py-2"><span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">{r.action}</span></td>
-                <td className="whitespace-nowrap px-3 py-2">
-                  <Link className="text-blue-700 hover:underline" href={`/apps/${r.app}/${r.recordId}`}>{r.recordId}</Link>
-                </td>
-                <td className="px-3 py-2 font-mono text-xs">{r.before ?? ""}</td>
-                <td className="px-3 py-2 font-mono text-xs">{r.after ?? ""}</td>
-                <td className="px-3 py-2">{r.note}</td>
-              </tr>
-            ))}
-            {rows.length === 0 && <tr><td colSpan={10} className="px-3 py-6 text-center text-slate-500">No audit rows yet.</td></tr>}
-          </tbody>
-        </table>
+      <div {...enter(1, 80)}>
+        <Card className="overflow-x-auto py-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                {["#", "When", "Who", "Action", "Record", "Change", "Note"].map((h) => (
+                  <TableHead key={h} className="first:pl-4">{h}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r, i) => {
+                const e = enter(i, 20);
+                return (
+                  <TableRow key={r.id} style={e.style} className={cn(e.className, "align-top")}>
+                    <TableCell className="pl-4 text-muted-foreground tabular-nums">{r.id}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatWhen(r.at)}</TableCell>
+                    <TableCell>
+                      <span className="font-medium">{r.actorName}</span>{" "}
+                      <span className={cn("ml-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium", ROLE_STYLE[r.actorRole])}>{r.actorRole}</span>
+                    </TableCell>
+                    <TableCell><span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{r.action}</span></TableCell>
+                    <TableCell>
+                      {r.app === "platform" ? (
+                        <span className="text-muted-foreground">{r.recordType} {r.recordId}</span>
+                      ) : (
+                        <Link className="font-medium text-primary hover:underline" href={`/apps/${r.app}/${r.recordId}`}>{r.recordId}</Link>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-normal">{describeChange(r.before, r.after)}</TableCell>
+                    <TableCell className="max-w-xs whitespace-normal">{r.note}</TableCell>
+                  </TableRow>
+                );
+              })}
+              {rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">No audit entries match.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Card>
       </div>
     </div>
   );

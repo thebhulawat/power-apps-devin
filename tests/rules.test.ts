@@ -2,7 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/platform/db";
 import { installAuditTriggers } from "@/platform/audit";
 import { revealField } from "@/platform/sensitive";
-import { seedUsers, SEED_USERS } from "@/platform/users";
+import { AuthError, signIn, signOut, userForSession } from "@/platform/auth";
+import { DEMO_PASSWORD, seedUsers, SEED_USERS } from "@/platform/users";
 import { PermissionError, RuleError, type CurrentUser } from "@/platform/types";
 import { seedRefunds } from "@/apps/refunds/seed";
 import { approveRefund, proposeRefund, rejectRefund, secondApproveRefund } from "@/apps/refunds/service";
@@ -82,5 +83,31 @@ describe("refund rules", () => {
     const row = await db.auditLog.findFirstOrThrow();
     await expect(db.auditLog.update({ where: { id: row.id }, data: { note: "tampered" } })).rejects.toThrow();
     await expect(db.auditLog.delete({ where: { id: row.id } })).rejects.toThrow();
+  });
+});
+
+describe("sign-in", () => {
+  it("rejects a wrong password and an unknown email", async () => {
+    await expect(signIn("ana@example.test", "wrong")).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn("nobody@example.test", DEMO_PASSWORD)).rejects.toBeInstanceOf(AuthError);
+  });
+
+  it("creates a session, audits sign-in and sign-out, and sign-out ends the session", async () => {
+    const start = await auditCount();
+    const { token, user } = await signIn("priya@example.test", DEMO_PASSWORD);
+    expect(user).toEqual(priya);
+    expect(await userForSession(token)).toEqual(priya);
+    expect(await userForSession("not-a-token")).toBeNull();
+    await signOut(token);
+    expect(await userForSession(token)).toBeNull();
+    const rows = await db.auditLog.findMany({ orderBy: { id: "asc" }, skip: start });
+    expect(rows.map((r) => [r.action, r.actorId])).toEqual([["sign_in", "u-priya"], ["sign_out", "u-priya"]]);
+  });
+
+  it("stores neither the password nor the session token in clear", async () => {
+    const { token } = await signIn("ana@example.test", DEMO_PASSWORD);
+    const row = await db.user.findUniqueOrThrow({ where: { id: "u-ana" } });
+    expect(row.passwordHash).not.toContain(DEMO_PASSWORD);
+    expect(await db.session.findUnique({ where: { id: token } })).toBeNull();
   });
 });

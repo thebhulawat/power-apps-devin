@@ -24,6 +24,8 @@ export async function revealField(p: {
   recordId: string;
   field: string;
   load: () => Promise<string | null>;
+  /** Seed only: backdated audit timestamp. */
+  at?: Date;
 }): Promise<string> {
   assertCan(p.user.role, `${p.app}:reveal`);
   const value = await p.load();
@@ -36,6 +38,7 @@ export async function revealField(p: {
       recordType: p.recordType,
       recordId: p.recordId,
       note: `Revealed field "${p.field}"`,
+      at: p.at,
     })
   );
   return value;

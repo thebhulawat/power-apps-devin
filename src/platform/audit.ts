@@ -11,12 +11,15 @@ export interface AuditEntry {
   note?: string | null;
   before?: unknown;
   after?: unknown;
+  /** Backdated timestamp. Only the seed script sets this, to create sample history. */
+  at?: Date;
 }
 
 /** The only write path to AuditLog. There is deliberately no update or delete. */
 export async function writeAudit(tx: Tx, e: AuditEntry) {
   return tx.auditLog.create({
     data: {
+      ...(e.at ? { at: e.at } : {}),
       actorId: e.actor.id,
       actorName: e.actor.name,
       actorRole: e.actor.role,
