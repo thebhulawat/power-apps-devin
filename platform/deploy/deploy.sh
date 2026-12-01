@@ -27,6 +27,8 @@ ssm_arn() { echo "arn:aws:ssm:$REGION:$ACCOUNT:parameter/$P/$1"; }
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 if [ "$MODE" != "--config-only" ]; then
   IMAGE=$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/$P/$ID:$SHA
+  aws ecr describe-repositories --repository-names "$P/$ID" >/dev/null 2>&1 ||
+    aws ecr create-repository --repository-name "$P/$ID" --image-scanning-configuration scanOnPush=true >/dev/null
   aws ecr get-login-password | docker login --username AWS --password-stdin "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com" >/dev/null
   docker build -q -f "$HERE/Dockerfile" --build-arg SERVICE="$WORKSPACE" --build-arg GIT_SHA="$SHA" -t "$IMAGE" "$ROOT"
   docker push -q "$IMAGE"

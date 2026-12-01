@@ -3,12 +3,8 @@
 FROM public.ecr.aws/docker/library/node:22-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo
-COPY package.json package-lock.json ./
-COPY platform/package.json platform/
-COPY platform/sdk/package.json platform/sdk/
-COPY apps/refunds/package.json apps/refunds/
-RUN npm ci --ignore-scripts
 COPY . .
+RUN npm ci --ignore-scripts
 ARG SERVICE
 ARG GIT_SHA=dev
 ENV SERVICE=$SERVICE GIT_SHA=$GIT_SHA NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000

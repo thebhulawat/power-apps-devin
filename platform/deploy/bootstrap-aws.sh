@@ -21,10 +21,6 @@ trust() { echo "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\"
 
 aws ecs describe-clusters --clusters $P --query 'clusters[?status==`ACTIVE`].clusterName' --output text | grep -q $P ||
   aws ecs create-cluster --cluster-name $P >/dev/null
-for id in platform refunds; do
-  aws ecr describe-repositories --repository-names $P/$id >/dev/null 2>&1 ||
-    aws ecr create-repository --repository-name $P/$id --image-scanning-configuration scanOnPush=true >/dev/null
-done
 
 role $P-ecs-execution "$(trust ecs-tasks.amazonaws.com)" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
 aws iam put-role-policy --role-name $P-ecs-execution --policy-name read-platform-secrets --policy-document \

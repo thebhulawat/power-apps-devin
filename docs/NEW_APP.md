@@ -11,4 +11,12 @@ to build an app.
 5. **Pages.** `src/middleware.ts` is exactly `export default platformMiddleware()`; `src/app/sign-in/page.tsx` and `src/app/callback/route.ts` are the one-line re-exports Refunds has. Pages use `RecordList`, `DetailView`, `ActionPanel` and `SensitiveField` from `@platform/sdk/ui`. Pass sensitive values through `mask()`; reveal through `revealField()`. Hiding a button with `can()` is convenience; the service is the control.
 6. **Tests.** One test per numbered rule, one showing a role without permission gets `PermissionError`, one showing each action writes one audit event.
 7. **Check.** `npm run policy && npm run lint && npm test`. The policy check fails if the code uses a permission or secret the declaration does not list, writes outside the gateway, or reads a sensitive field unmasked.
-8. **Ship.** Add the app to the workspace list in the root `package.json` and a `deploy.sh apps/<app>` line in `.github/workflows/deploy.yml`, then merge. The pipeline syncs the permissions to WorkOS, deploys the service and lists it in the launcher.
+8. **Ship.** Run `npm install` so `package-lock.json` picks up the new workspace, then merge. Nothing else to register: the root scripts, the image build and the deploy workflow pick up every folder under `apps/`. The pipeline syncs the permissions to WorkOS, deploys the service on its own URL and lists it in the launcher.
+
+Details the steps above assume (found by having a separate Devin session build the KYC app from this guide):
+
+- **Files to copy from Refunds unchanged:** `package.json` (name `<app>-app`, pick an unused dev port), `.env`, the tsconfig / eslint / next / postcss / vitest configs, `src/lib/db.ts`, `src/app/callback/route.ts`, `src/app/api/health/route.ts`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/global-setup.ts`.
+- **Reveal permission** must be named exactly `<app>:reveal`; `revealField()` checks that name.
+- **Seed** must also write `prisma/seed-audit.json` (the history for the seeded records); the platform seed imports it, which is why app setup runs before platform setup.
+- **Two-person approval** needs the `ApprovalRequest` model in the app schema; copy it from `apps/refunds/prisma/schema.prisma`.
+- **Tests** get people from `SAMPLE_USERS` and stub the audit log the way `apps/refunds/tests/rules.test.ts` does.

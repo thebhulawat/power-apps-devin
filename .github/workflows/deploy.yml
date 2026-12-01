@@ -42,4 +42,4 @@ jobs:
           echo "::add-mask::$WORKOS_API_KEY"
           npm run workos:sync
       - run: platform/deploy/deploy.sh platform
-      - run: platform/deploy/deploy.sh apps/refunds
+      - run: for app in apps/*/; do platform/deploy/deploy.sh "${app%/}"; done

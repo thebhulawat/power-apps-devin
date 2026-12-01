@@ -7,11 +7,11 @@
     "apps/*"
   ],
   "scripts": {
-    "setup": "npm run setup -w refunds-app && npm run setup -w control-plane",
-    "dev": "npm run dev -w control-plane & npm run dev -w refunds-app & wait",
-    "lint": "npm run lint -w control-plane && npm run lint -w refunds-app",
-    "test": "npm test -w control-plane && npm test -w refunds-app",
-    "policy": "node platform/deploy/check-policy.mjs platform && node platform/deploy/check-policy.mjs apps/refunds",
+    "setup": "for a in apps/*/; do npm run setup -w $a || exit 1; done; npm run setup -w control-plane",
+    "dev": "npm run dev -w control-plane & for a in apps/*/; do npm run dev -w $a & done; wait",
+    "lint": "npm run lint -w control-plane && for a in apps/*/; do npm run lint -w $a || exit 1; done",
+    "test": "npm test -w control-plane && for a in apps/*/; do npm test -w $a || exit 1; done",
+    "policy": "for d in platform apps/*/; do node platform/deploy/check-policy.mjs $d || exit 1; done",
     "workos:sync": "node platform/deploy/sync-workos.mjs"
   },
   "devDependencies": {
