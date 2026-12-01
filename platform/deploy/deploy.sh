@@ -74,7 +74,7 @@ if [ -z "$URL" ]; then
     --health-check-path "$HEALTH" --cpu 512 --memory 1024 \
     --scaling-target minTaskCount=1,maxTaskCount=1,autoScalingMetric=AVERAGE_CPU,autoScalingTargetValue=60 \
     --primary-container "$(container "")" --tags key=app,value="$ID" >/dev/null
-  URL=https://$(endpoint)
+  URL=$(endpoint); URL=https://${URL#https://}
   put "urls/$ID" "$URL"
   # Sign-in must be allowed to return to this URL.
   curl -fsS -X POST https://api.workos.com/user_management/redirect_uris -H "authorization: Bearer $(param workos-api-key)" \

@@ -1,6 +1,6 @@
 # One Dockerfile for every service. The pipeline builds it once per service:
 #   docker build -f platform/deploy/Dockerfile --build-arg SERVICE=refunds-app .
-FROM node:22-slim
+FROM public.ecr.aws/docker/library/node:22-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo
 COPY package.json package-lock.json ./
