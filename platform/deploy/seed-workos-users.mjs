@@ -2,14 +2,8 @@
 // Prototype only: creates demo people in the WorkOS organization.
 // - @example.com is the organization's verified domain, so these sign in through
 //   the organization's SSO connection (the WorkOS Test Identity Provider).
-// - With PASSWORD_DOMAIN set, a second copy is created on that domain with a
-//   password, for automated tests that cannot drive the Test Identity Provider.
 // In production people come from the company identity provider (SSO + directory sync).
 import { listAll, workos } from "./workos.mjs";
-
-const password = process.env.DEMO_PASSWORD;
-const passwordDomain = process.env.PASSWORD_DOMAIN;
-if (passwordDomain && !password) throw new Error("Set DEMO_PASSWORD (not committed).");
 
 const PEOPLE = [
   ["Ana", "Analyst", "ana@example.com", "analyst"],
@@ -18,7 +12,6 @@ const PEOPLE = [
   ["Omar", "Approver", "omar@example.com", "approver"],
   ["Ada", "Admin", "ada@example.com", "admin"],
 ];
-if (passwordDomain) PEOPLE.push(...PEOPLE.map(([f, l, e, r]) => [f, l, e.replace("example.com", passwordDomain), r]));
 
 const org = process.env.WORKOS_ORGANIZATION_ID ?? (await workos("/organizations")).data[0].id;
 const users = new Map((await listAll("/user_management/users")).map((u) => [u.email, u]));
@@ -30,7 +23,7 @@ for (const [first_name, last_name, email, role_slug] of PEOPLE) {
     users.get(email) ??
     (await workos("/user_management/users", {
       method: "POST",
-      body: { email, first_name, last_name, email_verified: true, ...(email.endsWith("@example.com") ? {} : { password }) },
+      body: { email, first_name, last_name, email_verified: true },
     }));
   const m =
     members.get(user.id) ??

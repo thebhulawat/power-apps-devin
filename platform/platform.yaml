@@ -13,6 +13,12 @@ roles:
   approver: []
   admin: [platform:audit.view, platform:permissions.view]
 
+# Shown next to each role in WorkOS.
+roleDescriptions:
+  analyst: Reviews records; can decide small items alone and propose larger ones
+  approver: Second approver for larger items; can reveal masked fields (logged)
+  admin: Oversight only; reads the audit log and roles, cannot decide records
+
 data:
   database: sqlite
   sensitiveFields: []
