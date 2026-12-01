@@ -51,6 +51,7 @@ const IDENTITY_EVENTS = [
   "organization_membership.created", "organization_membership.updated", "organization_membership.deleted",
   "role.created", "role.updated", "role.deleted",
 ];
+export const IDENTITY_WINDOW_DAYS = 7;
 export interface IdentityEvent {
   id: string;
   at: string;
@@ -62,13 +63,15 @@ export interface IdentityEvent {
 export async function listIdentityEvents(organizationId: string): Promise<IdentityEvent[]> {
   const email = Object.fromEntries((await listMembers(organizationId)).map((m) => [m.id, m.email]));
   const query = IDENTITY_EVENTS.map((e) => `events[]=${e}`).join("&");
+  // WorkOS returns oldest first, so read the whole window rather than cap the count.
+  const since = new Date(Date.now() - IDENTITY_WINDOW_DAYS * 86_400_000).toISOString();
   const events = [];
   let after: string | undefined;
   do {
-    const page = await get(`/events?${query}&limit=100${after ? `&after=${after}` : ""}`);
+    const page = await get(`/events?${query}&range_start=${since}&limit=100${after ? `&after=${after}` : ""}`);
     events.push(...page.data);
     after = page.list_metadata?.after ?? undefined;
-  } while (after && events.length < 500);
+  } while (after);
   return events
     .map((e: { id: string; event: string; created_at: string; data: Record<string, unknown> & { role?: { slug: string }; permissions?: string[] } }) => {
       const d = e.data;
@@ -78,7 +81,7 @@ export async function listIdentityEvents(organizationId: string): Promise<Identi
         : e.event.startsWith("organization_membership.")
           ? `role ${d.role?.slug ?? "none"}`
           : [d.auth_method ?? d.type, d.ip_address, (d.error as { message?: string } | undefined)?.message].filter(Boolean).join(" · ");
-      return { id: e.id, at: e.created_at, event: e.event, who: String(d.email ?? email[userId] ?? userId) || "system", detail };
+      return { id: e.id, at: e.created_at, event: e.event, who: String(d.email || email[userId] || userId || "system"), detail };
     })
     .reverse();
 }
