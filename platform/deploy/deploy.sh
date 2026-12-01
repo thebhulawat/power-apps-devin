@@ -14,7 +14,7 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 eval "$(node -e '
   import(process.argv[1]).then(({ loadManifest }) => {
     const m = loadManifest(process.argv[2]);
-    console.log(`ID=${m.id}; HEALTH=${m.runtime.healthCheckPath}; DECLARED_SECRETS="${m.secrets.join(" ")}"`);
+    console.log(`ID=${m.id}; HEALTH=${m.runtime.healthCheckPath}; CPU=${m.runtime.cpu ?? 256}; MEMORY=${m.runtime.memory ?? 512}; DECLARED_SECRETS="${m.secrets.join(" ")}"`);
   })' "$HERE/manifest.mjs" "$ROOT/$DIR")"
 WORKSPACE=$(node -p "require('$ROOT/$DIR/package.json').name")
 SERVICE=$P-$ID
@@ -71,16 +71,19 @@ if [ -z "$URL" ]; then
   aws ecs create-express-gateway-service --cluster $P --service-name "$SERVICE" \
     --execution-role-arn "arn:aws:iam::$ACCOUNT:role/$P-ecs-execution" \
     --infrastructure-role-arn "arn:aws:iam::$ACCOUNT:role/$P-ecs-infrastructure" \
-    --health-check-path "$HEALTH" --cpu 512 --memory 1024 \
+    --health-check-path "$HEALTH" --cpu "$CPU" --memory "$MEMORY" \
     --scaling-target minTaskCount=1,maxTaskCount=1,autoScalingMetric=AVERAGE_CPU,autoScalingTargetValue=60 \
     --primary-container "$(container "")" --tags key=app,value="$ID" >/dev/null
   URL=$(endpoint); URL=https://${URL#https://}
   put "urls/$ID" "$URL"
-  # Sign-in must be allowed to return to this URL.
-  curl -fsS -X POST https://api.workos.com/user_management/redirect_uris -H "authorization: Bearer $(param workos-api-key)" \
-    -H 'content-type: application/json' -d "{\"uri\":\"$URL/callback\"}" >/dev/null || echo "redirect URI already registered"
 fi
-aws ecs update-express-gateway-service --service-arn "$ARN" --health-check-path "$HEALTH" --primary-container "$(container "$URL")" >/dev/null
+# Sign-in must be allowed to return to this URL. Checked on every deploy so a failed registration is retried.
+WK=$(param workos-api-key)
+if ! curl -fsS https://api.workos.com/user_management/redirect_uris?limit=100 -H "authorization: Bearer $WK" | grep -qF "\"$URL/callback\""; then
+  curl -fsS -X POST https://api.workos.com/user_management/redirect_uris -H "authorization: Bearer $WK" \
+    -H 'content-type: application/json' -d "{\"uri\":\"$URL/callback\"}" >/dev/null
+fi
+aws ecs update-express-gateway-service --service-arn "$ARN" --health-check-path "$HEALTH" --cpu "$CPU" --memory "$MEMORY" --primary-container "$(container "$URL")" >/dev/null
 
 # 5. A new app has a new URL: refresh the launcher so it lists it.
 if [ -n "$FIRST" ] && [ "$ID" != platform ] && [ -n "$(param images/platform)" ]; then "$0" platform --config-only; fi
