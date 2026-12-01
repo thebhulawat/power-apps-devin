@@ -9,6 +9,12 @@ that platform, with two apps running on it. The platform, the Refunds app and th
 deploy came out of one Devin session of about three hours; the KYC app was built by a
 second Devin session from [a one-page guide](docs/NEW_APP.md), without touching the platform.
 
+## How untrusted app code stays inside governed boundaries
+
+![Architecture: AI-written app code in orange, platform-owned controls in blue](docs/architecture.png)
+
+Orange is what Devin writes. Blue is what it cannot skip: sign-in, permission checks, masking, the audit log, declared secrets, and a pipeline that refuses to deploy code that steps outside its manifest. Dashed boxes are not built.
+
 ## Live
 
 | Service | URL | Sign in as |
@@ -39,10 +45,10 @@ WorkOS Test Identity Provider. All data is fake.
 | --- | --- |
 | `platform/` | Control plane service, the SDK apps import (`platform/sdk/`), and deploy tooling (`platform/deploy/`) |
 | `apps/refunds/`, `apps/kyc/` | The apps. `brief.md` has the rules, `platform.yaml` the declaration |
-| `docs/` | [Key decisions](docs/KEY_DECISIONS.md), [adding an app](docs/NEW_APP.md), [run and deploy](docs/RUNNING.md), [Power Apps findings](docs/POWER_APPS_FINDINGS.md) |
+| `docs/` | [Key decisions](docs/KEY_DECISIONS.md), [adding an app](docs/NEW_APP.md), [set up and run it yourself](docs/SETUP.md), [Power Apps findings](docs/POWER_APPS_FINDINGS.md) |
 
 ```bash
-npm install && npm run setup && npm run dev     # needs WorkOS keys, see docs/RUNNING.md
+npm install && npm run setup && npm run dev     # needs WorkOS keys, see docs/SETUP.md
 npm test && npm run lint && npm run policy
 ```
 
