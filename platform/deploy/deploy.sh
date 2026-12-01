@@ -36,6 +36,7 @@ IMAGE=$(param "images/$ID")
 
 # 3. Configuration the platform injects. Apps get sign-in and their audit token;
 #    they get no other secret unless platform.yaml declares it.
+[ -n "$(param workos-organization-id)" ] || { echo "Missing /$P/workos-organization-id: re-run bootstrap-aws.sh with WORKOS_ORGANIZATION_ID set." >&2; exit 1; }
 SECRETS='[{"name":"WORKOS_CLIENT_ID","valueFrom":"'$(ssm_arn workos-client-id)'"},
           {"name":"WORKOS_API_KEY","valueFrom":"'$(ssm_arn workos-api-key)'"},
           {"name":"WORKOS_ORGANIZATION_ID","valueFrom":"'$(ssm_arn workos-organization-id)'"},
