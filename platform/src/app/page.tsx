@@ -22,7 +22,7 @@ export default async function Home() {
           return (
             <a
               key={a.id}
-              href={a.url}
+              href={`${a.url}/sign-in?hint=${encodeURIComponent(user.email)}`}
               style={e.style}
               className={`${e.className} group relative overflow-hidden rounded-xl border bg-card p-5 shadow-xs transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10`}
             >

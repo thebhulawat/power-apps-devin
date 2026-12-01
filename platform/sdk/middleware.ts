@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { authkit, handleAuthkitHeaders } from "@workos-inc/authkit-nextjs";
+import { NextResponse } from "next/server";
+import { authkit, getWorkOS, handleAuthkitHeaders } from "@workos-inc/authkit-nextjs";
 import { publicUrl } from "./urls";
 
 /**
@@ -16,6 +17,24 @@ export function platformMiddleware(opts: { tokenAuthenticated?: string[] } = {})
     });
     const { pathname } = request.nextUrl;
     const isOpen = open.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    // Arriving from the launcher or another app: "hint" names who is signed in there.
+    // Same person: straight in. Someone else's session left here: end it. Then company SSO, no form.
+    const hint = pathname === "/sign-in" ? request.nextUrl.searchParams.get("hint") : null;
+    if (hint) {
+      if (session.user?.email === hint) return NextResponse.redirect(new URL("/", publicUrl()));
+      if (session.user) await getWorkOS().userManagement.revokeSession({ sessionId: session.sessionId });
+      const res = NextResponse.redirect(
+        getWorkOS().userManagement.getAuthorizationUrl({
+          provider: "authkit",
+          clientId: process.env.WORKOS_CLIENT_ID!,
+          organizationId: process.env.WORKOS_ORGANIZATION_ID!,
+          loginHint: hint,
+          redirectUri: `${publicUrl()}/callback`,
+        })
+      );
+      res.cookies.delete(process.env.WORKOS_COOKIE_NAME ?? "wos-session");
+      return res;
+    }
     if (!session.user && !isOpen) {
       // Our own page, not the generic WorkOS one: it only offers the company's SSO.
       const signIn = new URL("/sign-in", publicUrl());
