@@ -1,0 +1,37 @@
+# What the KYC review app needs from the platform. The deploy pipeline reads this:
+# the policy check validates the code against it, permissions and role grants
+# are synced to WorkOS, and the service is deployed and registered from it.
+id: kyc
+name: KYC review
+description: Review customer identity cases. High risk needs a second approver.
+owner: compliance
+icon: shield-check
+
+# Permissions must be namespaced "<id>:". The app's code may not check any other.
+permissions:
+  kyc:view: Open the KYC review app and see cases
+  kyc:approve: Approve a low or medium risk case alone
+  kyc:reject: Reject a low or medium risk case alone
+  kyc:propose: Propose approval of a high risk case
+  kyc:second_approve: Approve or reject a proposed high risk case (not the proposer)
+  kyc:request_info: Ask the customer for more documents
+  kyc:reveal: Reveal a masked government ID number or date of birth (logged)
+
+# Which company roles get which of this app's permissions.
+roles:
+  analyst: [kyc:view, kyc:approve, kyc:reject, kyc:propose, kyc:request_info]
+  approver: [kyc:view, kyc:approve, kyc:reject, kyc:propose, kyc:request_info, kyc:second_approve, kyc:reveal]
+  admin: [kyc:view]
+
+data:
+  database: sqlite            # prototype: seeded SQLite inside the container
+  sensitiveFields: [KycCase.governmentId, KycCase.dateOfBirth]
+
+# Environment variables the app may read besides the ones the platform injects.
+secrets: []
+
+runtime:
+  port: 3000
+  cpu: 256
+  memory: 512
+  healthCheckPath: /api/health

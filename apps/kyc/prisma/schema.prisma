@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// The app owns only its business data. Users, roles and the audit log live in the platform.
+
+model KycCase {
+  id           String   @id
+  customerName String
+  governmentId String // sensitive: declared in platform.yaml, masked unless revealed
+  dateOfBirth  String // sensitive (YYYY-MM-DD): declared in platform.yaml, masked unless revealed
+  country      String
+  riskLevel    String // low | medium | high
+  status       String   @default("pending") // pending | needs_info | pending_approval | approved | rejected
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Two-person approvals (shape required by @platform/sdk/approvals).
+model ApprovalRequest {
+  id           Int       @id @default(autoincrement())
+  app          String
+  recordType   String
+  recordId     String
+  requesterId  String
+  status       String    @default("pending") // pending | approved | rejected
+  approverId   String?
+  requestNote  String
+  decisionNote String?
+  createdAt    DateTime  @default(now())
+  decidedAt    DateTime?
+
+  @@index([app, recordId])
+}
