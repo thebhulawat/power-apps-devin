@@ -65,9 +65,8 @@ endpoint() { aws ecs describe-express-gateway-service --service-arn "$ARN" \
   --query 'service.activeConfigurations[0].ingressPaths[0].endpoint' --output text; }
 
 # 4. Create the service the first time, update it afterwards.
-URL=$(param "urls/$ID"); FIRST=""
+URL=$(param "urls/$ID")
 if [ -z "$URL" ]; then
-  FIRST=1
   aws ecs create-express-gateway-service --cluster $P --service-name "$SERVICE" \
     --execution-role-arn "arn:aws:iam::$ACCOUNT:role/$P-ecs-execution" \
     --infrastructure-role-arn "arn:aws:iam::$ACCOUNT:role/$P-ecs-infrastructure" \
@@ -79,12 +78,16 @@ if [ -z "$URL" ]; then
 fi
 # Sign-in must be allowed to return to this URL. Checked on every deploy so a failed registration is retried.
 WK=$(param workos-api-key)
-if ! curl -fsS https://api.workos.com/user_management/redirect_uris?limit=100 -H "authorization: Bearer $WK" | grep -qF "\"$URL/callback\""; then
+REGISTERED=$(curl -fsS "https://api.workos.com/user_management/redirect_uris?limit=100" -H "authorization: Bearer $WK")
+if ! grep -qF "\"$URL/callback\"" <<<"$REGISTERED"; then
   curl -fsS -X POST https://api.workos.com/user_management/redirect_uris -H "authorization: Bearer $WK" \
     -H 'content-type: application/json' -d "{\"uri\":\"$URL/callback\"}" >/dev/null
 fi
 aws ecs update-express-gateway-service --service-arn "$ARN" --health-check-path "$HEALTH" --cpu "$CPU" --memory "$MEMORY" --primary-container "$(container "$URL")" >/dev/null
 
-# 5. A new app has a new URL: refresh the launcher so it lists it.
-if [ -n "$FIRST" ] && [ "$ID" != platform ] && [ -n "$(param images/platform)" ]; then "$0" platform --config-only; fi
+# 5. Refresh the launcher until it has been told about this app's URL (retried if an earlier deploy stopped half way).
+if [ "$ID" != platform ] && [ -n "$(param images/platform)" ] && [ "$(param "listed/$ID")" != "$URL" ]; then
+  "$0" platform --config-only
+  put "listed/$ID" "$URL"
+fi
 echo "Deployed $ID -> $URL"
