@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@platform/sdk/lib/utils";
 import { browseAudit } from "@/lib/audit";
 import { allApps } from "@/lib/registry";
-import { listIdentityEvents } from "@/lib/workos";
+import { IDENTITY_WINDOW_DAYS, listIdentityEvents } from "@/lib/workos";
 import Link from "next/link";
 import { can } from "@platform/sdk/permissions";
 import { getCurrentUser } from "@platform/sdk/session";
@@ -26,7 +26,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const { q, view } = await searchParams;
   const identity = view === "identity";
   const rows = identity ? [] : await browseAudit(user, { q });
-  const events = identity && user.organizationId ? await listIdentityEvents(user.organizationId) : [];
+  const needle = q?.trim().toLowerCase();
+  const events = (identity && user.organizationId ? await listIdentityEvents(user.organizationId) : []).filter(
+    (e) => !needle || `${e.who} ${e.event} ${e.detail}`.toLowerCase().includes(needle)
+  );
   const tab = (href: string, label: string, on: boolean) => (
     <Link href={href} className={cn("border-b-2 px-3 py-2 text-sm", on ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
       {label}
@@ -46,11 +49,12 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {identity
-              ? `${events.length} identity events from WorkOS (sign-ins, sign-outs, people and role changes), newest first.`
+              ? `${events.length} identity events from WorkOS in the last ${IDENTITY_WINDOW_DAYS} days (sign-ins, sign-outs, people and role changes), newest first.`
               : `${rows.length} ${rows.length === 1 ? "entry" : "entries"}${q ? ` matching “${q}”` : ""}, newest first. Rows cannot be edited or deleted.`}
           </p>
         </div>
         <form className="relative ml-auto">
+          {identity && <input type="hidden" name="view" value="identity" />}
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} aria-label="Search audit log" placeholder="Search record, person or action" className="h-9 w-72 bg-card pl-8" />
         </form>
