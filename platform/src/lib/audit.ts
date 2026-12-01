@@ -40,13 +40,16 @@ export function recordHistory(app: string, recordId: string) {
 }
 
 /** Admin-only browse. */
-export function browseAudit(user: CurrentUser, filter: { q?: string } = {}) {
+export function browseAudit(user: CurrentUser, filter: { q?: string; app?: string } = {}) {
   assertCan(user, "platform:audit.view");
   const q = filter.q?.trim();
   return db.auditLog.findMany({
-    where: q
-      ? { OR: [{ recordId: { contains: q } }, { actorName: { contains: q } }, { action: { contains: q } }, { app: { contains: q } }] }
-      : {},
+    where: {
+      ...(filter.app ? { app: filter.app } : {}),
+      ...(q
+        ? { OR: [{ recordId: { contains: q } }, { actorName: { contains: q } }, { action: { contains: q } }, { app: { contains: q } }] }
+        : {}),
+    },
     orderBy: { id: "desc" },
     take: 500,
   });

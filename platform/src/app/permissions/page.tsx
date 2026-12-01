@@ -32,7 +32,6 @@ export default async function PermissionsPage() {
     .sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
   const grants = Object.fromEntries(roles.map((r) => [r.slug, r.permissions]));
   const ROLES = roles.map((r) => r.slug);
-  const permissions = Object.keys(labels);
   return (
     <div className="space-y-5">
       <div {...enter(0)}>
@@ -79,23 +78,24 @@ export default async function PermissionsPage() {
         </Card>
       </div>
 
-      <div {...enter(2, 80)}>
+      {apps.map((app, i) => (
+      <div key={app.id} {...enter(2 + i, 80)}>
         <Card>
           <CardHeader>
-            <CardTitle>What each role may do</CardTitle>
+            <CardTitle>{app.id === "platform" ? "Platform" : app.name}: what each role may do</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto px-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-6">Permission</TableHead>
+                  <TableHead className="w-1/2 pl-6">Permission</TableHead>
                   {ROLES.map((r) => (
                     <TableHead key={r} className="text-center">{rolePill(r)}</TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {permissions.map((p) => (
+                {Object.keys(app.permissions).map((p) => (
                   <TableRow key={p}>
                     <TableCell className="pl-6">
                       <div className="font-medium">{labels[p] ?? p}</div>
@@ -117,6 +117,7 @@ export default async function PermissionsPage() {
           </CardContent>
         </Card>
       </div>
+      ))}
     </div>
   );
 }
