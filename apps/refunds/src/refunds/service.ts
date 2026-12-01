@@ -13,6 +13,7 @@ export type RefundAction = "approve" | "reject" | "propose" | "second_approve";
 function requireNote(note: string) {
   const n = note?.trim();
   if (!n) throw new RuleError("A note is required.");
+  if (n.length > 2000) throw new RuleError("Keep the note under 2,000 characters.");
   return n;
 }
 
@@ -93,6 +94,8 @@ export async function rejectRefund(user: CurrentUser, id: string, note: string, 
   return runAction(transact, ctx(user, "reject", id, n, at), async (tx) => {
     const r = await load(id);
     if (r.status === "pending_approval") {
+      // Deciding someone's proposal, either way, is the second approver's job.
+      assertCan(user, PERMISSION.second_approve);
       await decideApproval(tx, { app: APP_ID, recordId: id, approver: user, decision: "rejected", note: n });
     } else if (r.status !== "pending") {
       throw new RuleError(`Cannot reject a refund that is ${r.status}.`);

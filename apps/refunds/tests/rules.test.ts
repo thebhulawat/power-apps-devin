@@ -26,6 +26,7 @@ describe("refund rules", () => {
     await proposeRefund(ana, BIG, "double charge confirmed");
     expect(await status(BIG)).toBe("pending_approval");
     await expect(secondApproveRefund(ana, BIG, "me again")).rejects.toBeInstanceOf(PermissionError);
+    await expect(rejectRefund(SAMPLE_USERS.ben, BIG, "not my call")).rejects.toBeInstanceOf(PermissionError);
     expect(await status(BIG)).toBe("pending_approval");
   });
 
