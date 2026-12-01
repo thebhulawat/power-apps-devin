@@ -37,7 +37,7 @@ aws iam update-assume-role-policy --role-name $P-github-deploy --policy-document
 aws iam put-role-policy --role-name $P-github-deploy --policy-name deploy --policy-document "{
   \"Version\":\"2012-10-17\",\"Statement\":[
    {\"Effect\":\"Allow\",\"Action\":\"ecr:GetAuthorizationToken\",\"Resource\":\"*\"},
-   {\"Effect\":\"Allow\",\"Action\":[\"ecr:BatchCheckLayerAvailability\",\"ecr:InitiateLayerUpload\",\"ecr:UploadLayerPart\",\"ecr:CompleteLayerUpload\",\"ecr:PutImage\",\"ecr:BatchGetImage\",\"ecr:GetDownloadUrlForLayer\"],\"Resource\":\"arn:aws:ecr:$REGION:$ACCOUNT:repository/$P/*\"},
+   {\"Effect\":\"Allow\",\"Action\":[\"ecr:DescribeRepositories\",\"ecr:CreateRepository\",\"ecr:BatchCheckLayerAvailability\",\"ecr:InitiateLayerUpload\",\"ecr:UploadLayerPart\",\"ecr:CompleteLayerUpload\",\"ecr:PutImage\",\"ecr:BatchGetImage\",\"ecr:GetDownloadUrlForLayer\"],\"Resource\":\"arn:aws:ecr:$REGION:$ACCOUNT:repository/$P/*\"},
    {\"Effect\":\"Allow\",\"Action\":[\"ecs:CreateExpressGatewayService\",\"ecs:UpdateExpressGatewayService\",\"ecs:DescribeExpressGatewayService\",\"ecs:ListServices\",\"ecs:DescribeServices\",\"ecs:DescribeClusters\",\"ecs:RegisterTaskDefinition\",\"ecs:DescribeTaskDefinition\",\"ecs:CreateService\",\"ecs:UpdateService\",\"ecs:TagResource\"],\"Resource\":\"*\"},
    {\"Effect\":\"Allow\",\"Action\":\"iam:PassRole\",\"Resource\":[\"arn:aws:iam::$ACCOUNT:role/$P-ecs-execution\",\"arn:aws:iam::$ACCOUNT:role/$P-ecs-infrastructure\"]},
    {\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParameter\",\"ssm:GetParametersByPath\",\"ssm:PutParameter\"],\"Resource\":\"arn:aws:ssm:$REGION:$ACCOUNT:parameter/$P/*\"}
