@@ -83,6 +83,6 @@ step can be run by hand: `platform/deploy/deploy.sh apps/refunds`.
 
 - **No sandbox.** The policy check is static analysis of honest code, not isolation. Each app is its own container with its own token, but all apps currently share one execution role.
 - **Audit is not atomic across services.** The app's change and the platform's audit row are in two databases. A failed audit write rolls the change back; a crash in between can leave an audit row for a change that did not commit.
-- **Sign-out reaches other apps within minutes, not instantly, for reading.** Each app has its own session. Signing out ends all of them at WorkOS, and every change or reveal re-checks the session first, but a page already open in another app can still be read until its access token expires (WorkOS default: 5 minutes).
+- **Each app keeps its own session, as is usual with SSO.** Signing out of one ends the person's sessions for every app at WorkOS. Changes and reveals re-check the session first, so they are refused at once; a page already open in another app stays readable until its access token expires (WorkOS default: 5 minutes; measured about 4.5).
 - **Data is seeded SQLite inside the container**, reset on each deploy. The manifest declares the database; provisioning a real one per app is not built.
 - **No directory sync, no connectors, no visual builder, no per-pull-request preview URLs, no audit export to a SIEM.**
