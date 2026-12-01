@@ -1,4 +1,4 @@
-import { LayoutGrid } from "lucide-react";
+import { Grip } from "lucide-react";
 import { can } from "../permissions";
 import { getCurrentUser } from "../session";
 import { NavLinks } from "./nav-links";
@@ -12,19 +12,17 @@ export async function AppHeader({ current }: { current?: { label: string } }) {
   const user = await getCurrentUser();
   const platform = process.env.PLATFORM_URL ?? "";
   const links = [{ href: `${platform}/`, label: "Apps", active: !current ? undefined : false }];
-  if (current) links.push({ href: "/", label: current.label, active: true });
   if (can(user, "platform:audit.view")) links.push({ href: `${platform}/audit`, label: "Audit log", active: undefined });
   if (can(user, "platform:permissions.view"))
     links.push({ href: `${platform}/permissions`, label: "Roles & permissions", active: undefined });
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-        <a href={`${platform}/`} className="group flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid size-7 place-items-center rounded-lg bg-primary text-white shadow-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
-            <LayoutGrid className="size-4" />
-          </span>
-          Internal Tools
+    <header className="sticky top-0 z-40 bg-primary text-white shadow-sm">
+      <div className="flex h-12 items-center gap-4 pr-4">
+        <a href={`${platform}/`} aria-label="All apps" className="grid size-12 place-items-center transition-colors hover:bg-white/15">
+          <Grip className="size-5" />
         </a>
+        <a href={`${platform}/`} className="text-base font-semibold">Internal Tools</a>
+        {current && <a href="/" className="border-l border-white/40 pl-4 text-base">{current.label}</a>}
         <NavLinks links={links} />
         <div className="ml-auto">
           <UserMenu name={user.name} email={user.email} role={user.role} />

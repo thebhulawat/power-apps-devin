@@ -7,7 +7,7 @@ import { cn } from "../lib/utils";
 export function NavLinks({ links }: { links: { href: string; label: string; active?: boolean }[] }) {
   const path = usePathname();
   return (
-    <nav className="flex items-center gap-1 text-sm">
+    <nav className="flex items-center text-sm">
       {links.map((l) => {
         const local = l.href.startsWith("/") ? l.href : new URL(l.href).pathname;
         const active = l.active ?? (local === "/" ? path === "/" : path.startsWith(local));
@@ -16,8 +16,8 @@ export function NavLinks({ links }: { links: { href: string; label: string; acti
             key={l.href + l.label}
             href={l.href}
             className={cn(
-              "rounded-md px-3 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              active && "bg-muted text-foreground"
+              "flex h-12 items-center border-b-2 border-transparent px-3 text-white/85 transition-colors hover:bg-white/15 hover:text-white",
+              active && "border-white font-semibold text-white"
             )}
           >
             {l.label}

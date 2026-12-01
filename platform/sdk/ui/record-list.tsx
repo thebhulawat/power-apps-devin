@@ -44,13 +44,13 @@ export function RecordList(p: {
   );
   const chip = (active: boolean) =>
     cn(
-      "rounded-full border px-3 py-1 text-xs font-medium transition-all hover:-translate-y-px hover:shadow-sm",
+      "rounded-sm border px-3 py-1 text-xs font-medium transition-all hover:-translate-y-px hover:shadow-sm",
       active ? "border-primary bg-primary text-primary-foreground shadow-sm" : "bg-card text-muted-foreground hover:text-foreground"
     );
   return (
     <div className="space-y-5">
       <div {...enter(0)}>
-        <h1 className="text-2xl font-semibold tracking-tight">{p.title}</h1>
+        <h1 className="text-2xl font-semibold">{p.title}</h1>
         {p.description && <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>}
       </div>
 
@@ -65,7 +65,7 @@ export function RecordList(p: {
               style={e.style}
               className={cn(
                 e.className,
-                "group rounded-xl border bg-card p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md",
+                "group rounded-md border bg-card p-4 text-left shadow-xs transition-all hover:shadow-md",
                 active && "border-primary ring-2 ring-primary/20"
               )}
             >
@@ -73,7 +73,7 @@ export function RecordList(p: {
                 <span className={cn("size-2 rounded-full", TONE[s.tone].dot)} />
                 {s.label}
               </div>
-              <div key={counts[s.value] ?? 0} className="animate-pop mt-2 text-3xl font-semibold tabular-nums tracking-tight">
+              <div key={counts[s.value] ?? 0} className="animate-pop mt-2 text-3xl font-semibold tabular-nums">
                 {counts[s.value] ?? 0}
               </div>
             </button>

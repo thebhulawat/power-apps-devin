@@ -13,7 +13,7 @@ export function StatusBadge({ status, statuses }: { status: string; statuses: St
   const def = statuses.find((s) => s.value === status);
   const tone = TONE[def?.tone ?? "neutral"];
   return (
-    <span key={status} className={cn("animate-pop inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset", tone.badge)}>
+    <span key={status} className={cn("animate-pop inline-flex items-center gap-1.5 rounded-sm px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset", tone.badge)}>
       <span className={cn("size-1.5 rounded-full", tone.dot)} />
       {def?.label ?? status}
     </span>
