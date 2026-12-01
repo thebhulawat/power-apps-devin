@@ -87,6 +87,11 @@ if ! grep -qF "\"$URL/callback\"" <<<"$REGISTERED"; then
   curl -fsS -X POST https://api.workos.com/user_management/redirect_uris -H "authorization: Bearer $WK" \
     -H 'content-type: application/json' -d "{\"uri\":\"$URL/callback\"}" >/dev/null
 fi
+# Sign-out must be allowed to return to this service's sign-in page.
+if ! curl -fsS "https://api.workos.com/user_management/logout_uris?limit=100" -H "authorization: Bearer $WK" | grep -qF "\"$URL/sign-in\""; then
+  curl -fsS -X POST https://api.workos.com/user_management/logout_uris -H "authorization: Bearer $WK" \
+    -H 'content-type: application/json' -d "{\"uri\":\"$URL/sign-in\"}" >/dev/null
+fi
 aws ecs update-express-gateway-service --service-arn "$ARN" --health-check-path "$HEALTH" --cpu "$CPU" --memory "$MEMORY" --primary-container "$(container "$URL")" >/dev/null
 
 # 5. Refresh the launcher until it has been told about this app's URL (retried if an earlier deploy stopped half way).

@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { revealField } from "@platform/sdk/sensitive";
-import { getCurrentUser } from "@platform/sdk/session";
+import { getUserForChange } from "@platform/sdk/session";
 import type { ActionResult } from "@platform/sdk/types";
 import { db } from "@/lib/db";
 import { ACTIONS, APP_ID, RECORD_TYPE, type KycAction } from "./service";
 
 export async function runCaseAction(caseId: string, actionId: string, note: string): Promise<ActionResult> {
-  const user = await getCurrentUser();
+  const user = await getUserForChange();
   const fn = Object.hasOwn(ACTIONS, actionId) ? ACTIONS[actionId as KycAction] : undefined;
   if (!fn) return { ok: false, error: "Unknown action." };
   try {
@@ -21,7 +21,7 @@ export async function runCaseAction(caseId: string, actionId: string, note: stri
 }
 
 async function reveal(caseId: string, field: string, load: () => Promise<string | null>): Promise<ActionResult<string>> {
-  const user = await getCurrentUser();
+  const user = await getUserForChange();
   try {
     const value = await revealField({ user, app: APP_ID, recordType: RECORD_TYPE, recordId: caseId, field, load });
     revalidatePath("/", "layout");

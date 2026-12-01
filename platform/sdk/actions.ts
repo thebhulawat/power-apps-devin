@@ -5,7 +5,7 @@ import { getSignInUrl, signOut } from "@workos-inc/authkit-nextjs";
 import { publicUrl } from "./urls";
 
 export async function signOutAction() {
-  await signOut({ returnTo: process.env.PLATFORM_URL ?? publicUrl() });
+  await signOut({ returnTo: `${publicUrl()}/sign-in` });
 }
 
 /** Sends the person to the company's SSO connection; no passwords or social logins. */

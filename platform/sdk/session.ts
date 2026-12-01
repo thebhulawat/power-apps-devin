@@ -1,4 +1,5 @@
-import { withAuth } from "@workos-inc/authkit-nextjs";
+import { refreshSession, signOut, withAuth } from "@workos-inc/authkit-nextjs";
+import { publicUrl } from "./urls";
 import type { CurrentUser } from "./types";
 
 /**
@@ -22,4 +23,18 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 export async function getOptionalUser(): Promise<CurrentUser | null> {
   const { user } = await withAuth();
   return user ? getCurrentUser() : null;
+}
+
+/**
+ * For server actions that change or reveal data. Pages trust the access token until it
+ * expires (minutes); a change first re-checks the session with WorkOS, so it is refused
+ * once the person has signed out anywhere or been removed, and it uses their current role.
+ */
+export async function getUserForChange(): Promise<CurrentUser> {
+  try {
+    await refreshSession({ ensureSignedIn: true });
+  } catch {
+    await signOut({ returnTo: `${publicUrl()}/sign-in` });
+  }
+  return getCurrentUser();
 }
