@@ -38,6 +38,7 @@ IMAGE=$(param "images/$ID")
 #    they get no other secret unless platform.yaml declares it.
 SECRETS='[{"name":"WORKOS_CLIENT_ID","valueFrom":"'$(ssm_arn workos-client-id)'"},
           {"name":"WORKOS_API_KEY","valueFrom":"'$(ssm_arn workos-api-key)'"},
+          {"name":"WORKOS_ORGANIZATION_ID","valueFrom":"'$(ssm_arn workos-organization-id)'"},
           {"name":"WORKOS_COOKIE_PASSWORD","valueFrom":"'$(ssm_arn workos-cookie-password)'"}'
 if [ "$ID" = platform ]; then
   SECRETS+=',{"name":"PLATFORM_SIGNING_SECRET","valueFrom":"'$(ssm_arn signing-secret)'"}'

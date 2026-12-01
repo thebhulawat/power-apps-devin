@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Grip } from "lucide-react";
 import { can } from "../permissions";
-import { getCurrentUser } from "../session";
+import { getOptionalUser } from "../session";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
 
@@ -10,7 +10,8 @@ import { UserMenu } from "./user-menu";
  * in every app: "Apps" always goes back to the platform launcher.
  */
 export async function AppHeader({ current }: { current?: { label: string } }) {
-  const user = await getCurrentUser();
+  const user = await getOptionalUser();
+  if (!user) return null; // the sign-in page
   const platform = process.env.PLATFORM_URL ?? "";
   const links = [{ href: `${platform}/`, label: "Apps", active: !current ? undefined : false }];
   if (can(user, "platform:audit.view")) links.push({ href: `${platform}/audit`, label: "Audit log", active: undefined });

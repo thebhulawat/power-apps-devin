@@ -9,16 +9,18 @@ import { publicUrl } from "./urls";
  * checks a bearer token instead; apps may not use it (the policy check enforces this).
  */
 export function platformMiddleware(opts: { tokenAuthenticated?: string[] } = {}) {
-  const open = ["/callback", "/api/health", ...(opts.tokenAuthenticated ?? [])];
+  const open = ["/sign-in", "/callback", "/api/health", ...(opts.tokenAuthenticated ?? [])];
   return async function middleware(request: NextRequest) {
-    const { session, headers, authorizationUrl } = await authkit(request, {
+    const { session, headers } = await authkit(request, {
       redirectUri: `${publicUrl()}/callback`,
     });
     const { pathname } = request.nextUrl;
     const isOpen = open.some((p) => pathname === p || pathname.startsWith(`${p}/`));
     if (!session.user && !isOpen) {
-      if (!authorizationUrl) return new Response("Sign-in is not configured.", { status: 503 });
-      return handleAuthkitHeaders(request, headers, { redirect: authorizationUrl });
+      // Our own page, not the generic WorkOS one: it only offers the company's SSO.
+      const signIn = new URL("/sign-in", publicUrl());
+      if (pathname !== "/") signIn.searchParams.set("returnTo", pathname + request.nextUrl.search);
+      return handleAuthkitHeaders(request, headers, { redirect: signIn.toString() });
     }
     return handleAuthkitHeaders(request, headers);
   };

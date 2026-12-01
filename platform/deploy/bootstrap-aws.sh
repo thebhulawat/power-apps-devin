@@ -2,9 +2,9 @@
 # One-time AWS setup for the platform (run by a platform admin, not by the pipeline).
 # Creates: the ECS cluster, the roles ECS Express Mode needs, a role GitHub Actions
 # assumes through OIDC (no AWS keys stored in GitHub), and the platform's secrets.
-# Required env: GITHUB_REPO (owner/name), WORKOS_CLIENT_ID, WORKOS_API_KEY. Safe to re-run.
+# Required env: GITHUB_REPO (owner/name), WORKOS_CLIENT_ID, WORKOS_API_KEY, WORKOS_ORGANIZATION_ID. Safe to re-run.
 set -euo pipefail
-: "${GITHUB_REPO:?}" "${WORKOS_CLIENT_ID:?}" "${WORKOS_API_KEY:?}"
+: "${GITHUB_REPO:?}" "${WORKOS_CLIENT_ID:?}" "${WORKOS_API_KEY:?}" "${WORKOS_ORGANIZATION_ID:?}"
 REGION=${AWS_REGION:-us-east-1}
 P=internal-tools
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -52,6 +52,7 @@ put() { aws ssm put-parameter --name "/$P/$1" --type SecureString --value "$2" -
 keep() { aws ssm get-parameter --name "/$P/$1" >/dev/null 2>&1 || put "$1" "$(openssl rand -base64 32)"; }
 put workos-client-id "$WORKOS_CLIENT_ID"
 put workos-api-key "$WORKOS_API_KEY"
+put workos-organization-id "$WORKOS_ORGANIZATION_ID"
 keep workos-cookie-password
 keep signing-secret
 echo "Done. Set the GitHub repository variable AWS_DEPLOY_ROLE_ARN=arn:aws:iam::$ACCOUNT:role/$P-github-deploy"
