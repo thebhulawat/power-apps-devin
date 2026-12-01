@@ -14,7 +14,7 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 eval "$(node -e '
   import(process.argv[1]).then(({ loadManifest }) => {
     const m = loadManifest(process.argv[2]);
-    console.log(`ID=${m.id}; HEALTH=${m.runtime.healthPath}; DECLARED_SECRETS="${m.secrets.join(" ")}"`);
+    console.log(`ID=${m.id}; HEALTH=${m.runtime.healthCheckPath}; DECLARED_SECRETS="${m.secrets.join(" ")}"`);
   })' "$HERE/manifest.mjs" "$ROOT/$DIR")"
 WORKSPACE=$(node -p "require('$ROOT/$DIR/package.json').name")
 SERVICE=$P-$ID
@@ -52,8 +52,8 @@ fi
 SECRETS+=']'
 
 container() { # $1 = this service's public URL ("" on first create)
-  local urls; urls=$(aws ssm get-parameters-by-path --path "/$P/urls" --query 'Parameters[].[Name,Value]' --output text |
-    awk '{n=split($1,a,"/"); printf "%s%s=%s", (NR>1?",":""), a[n], $2}')
+  local urls; urls=$(aws ssm get-parameters-by-path --path "/$P/urls" --query 'Parameters[].[Name,Value]' --output json |
+    node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify(Object.fromEntries(r.map(([n, v]) => [n.split("/").pop(), v]))))')
   node -e '
     const [image, secrets, url, platformUrl, appUrls, sha] = process.argv.slice(1);
     const env = { PORT: "3000", GIT_SHA: sha, PUBLIC_URL: url, PLATFORM_URL: platformUrl || url, APP_URLS: appUrls };
@@ -80,7 +80,7 @@ if [ -z "$URL" ]; then
   curl -fsS -X POST https://api.workos.com/user_management/redirect_uris -H "authorization: Bearer $(param workos-api-key)" \
     -H 'content-type: application/json' -d "{\"uri\":\"$URL/callback\"}" >/dev/null || echo "redirect URI already registered"
 fi
-aws ecs update-express-gateway-service --service-arn "$ARN" --primary-container "$(container "$URL")" >/dev/null
+aws ecs update-express-gateway-service --service-arn "$ARN" --health-check-path "$HEALTH" --primary-container "$(container "$URL")" >/dev/null
 
 # 5. A new app has a new URL: refresh the launcher so it lists it.
 if [ -n "$FIRST" ] && [ "$ID" != platform ] && [ -n "$(param images/platform)" ]; then "$0" platform --config-only; fi
