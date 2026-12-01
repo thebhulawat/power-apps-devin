@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Grip } from "lucide-react";
 import { can } from "../permissions";
 import { getCurrentUser } from "../session";
@@ -22,7 +23,7 @@ export async function AppHeader({ current }: { current?: { label: string } }) {
           <Grip className="size-5" />
         </a>
         <a href={`${platform}/`} className="text-base font-semibold">Internal Tools</a>
-        {current && <a href="/" className="border-l border-white/40 pl-4 text-base">{current.label}</a>}
+        {current && <Link href="/" className="border-l border-white/40 pl-4 text-base">{current.label}</Link>}
         <NavLinks links={links} />
         <div className="ml-auto">
           <UserMenu name={user.name} email={user.email} role={user.role} />
