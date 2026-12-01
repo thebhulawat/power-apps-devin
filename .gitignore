@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+
 /.pnp
 .pnp.*
 .yarn/*
@@ -14,7 +14,7 @@
 /coverage
 
 # next.js
-/.next/
+
 /out/
 
 # production
@@ -40,6 +40,15 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-!.env
+
 prisma/*.db
 prisma/*.db-journal
+*.db
+*.db-journal
+**/src/generated/
+seed-audit.json
+/platform/registry.json
+node_modules
+.next
+!.env.example
+!.env

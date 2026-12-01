@@ -1,0 +1,26 @@
+# The control plane declares itself the same way apps do.
+id: platform
+name: Internal Tools
+description: App launcher, audit log, roles and permissions.
+owner: platform-team
+
+permissions:
+  platform:audit.view: Browse the audit log
+  platform:permissions.view: See roles and permissions
+
+roles:
+  analyst: []
+  approver: []
+  admin: [platform:audit.view, platform:permissions.view]
+
+data:
+  database: sqlite
+  sensitiveFields: []
+
+secrets: [PLATFORM_SIGNING_SECRET, APP_URLS]
+
+runtime:
+  port: 3000
+  cpu: 256
+  memory: 512
+  healthCheckPath: /api/health
