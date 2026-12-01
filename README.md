@@ -54,6 +54,7 @@ npm test && npm run lint && npm run policy
 ```
 WORKOS_CLIENT_ID=...
 WORKOS_API_KEY=...
+WORKOS_ORGANIZATION_ID=...   # the company's organization; sign-in only offers its SSO
 WORKOS_COOKIE_PASSWORD=<32+ random characters, same in both>
 PLATFORM_URL=http://localhost:3000
 PUBLIC_URL=http://localhost:3000        # :3001 for Refunds

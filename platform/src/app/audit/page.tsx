@@ -5,12 +5,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@platform/sdk/lib/utils";
 import { browseAudit } from "@/lib/audit";
 import { allApps } from "@/lib/registry";
+import { IDENTITY_WINDOW_DAYS, listIdentityEvents } from "@/lib/workos";
+import Link from "next/link";
 import { can } from "@platform/sdk/permissions";
 import { getCurrentUser } from "@platform/sdk/session";
 import { describeChange, formatWhen } from "@platform/sdk/ui/format";
 import { enter, ROLE_STYLE } from "@platform/sdk/ui/motion";
 
-export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string; view?: string }> }) {
   const user = await getCurrentUser();
   if (!can(user, "platform:audit.view")) {
     return (
@@ -21,8 +23,18 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       </Card>
     );
   }
-  const { q } = await searchParams;
-  const rows = await browseAudit(user, { q });
+  const { q, view } = await searchParams;
+  const identity = view === "identity";
+  const rows = identity ? [] : await browseAudit(user, { q });
+  const needle = q?.trim().toLowerCase();
+  const events = (identity && user.organizationId ? await listIdentityEvents(user.organizationId) : []).filter(
+    (e) => !needle || `${e.who} ${e.event} ${e.detail}`.toLowerCase().includes(needle)
+  );
+  const tab = (href: string, label: string, on: boolean) => (
+    <Link href={href} className={cn("border-b-2 px-3 py-2 text-sm", on ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+      {label}
+    </Link>
+  );
   const urls = Object.fromEntries(allApps().map((a) => [a.id, a.url]));
   return (
     <div className="space-y-5">
@@ -36,14 +48,49 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {rows.length} {rows.length === 1 ? "entry" : "entries"}{q ? ` matching “${q}”` : ""}, newest first. Rows cannot be edited or deleted.
+            {identity
+              ? `${events.length} identity events from WorkOS in the last ${IDENTITY_WINDOW_DAYS} days (sign-ins, sign-outs, people and role changes), newest first.`
+              : `${rows.length} ${rows.length === 1 ? "entry" : "entries"}${q ? ` matching “${q}”` : ""}, newest first. Rows cannot be edited or deleted.`}
           </p>
         </div>
         <form className="relative ml-auto">
+          {identity && <input type="hidden" name="view" value="identity" />}
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} aria-label="Search audit log" placeholder="Search record, person or action" className="h-9 w-72 bg-card pl-8" />
         </form>
       </div>
+      <div className="flex border-b">
+        {tab("/audit", "App activity", !identity)}
+        {tab("/audit?view=identity", "Sign-ins & access changes", identity)}
+      </div>
+      {identity ? (
+        <Card className="overflow-x-auto py-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                {["When", "Who", "Event", "Detail"].map((h) => (
+                  <TableHead key={h} className="first:pl-4">{h}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {events.map((e) => (
+                <TableRow key={e.id}>
+                  <TableCell className="pl-4 text-muted-foreground">{formatWhen(new Date(e.at))}</TableCell>
+                  <TableCell className="font-medium">{e.who}</TableCell>
+                  <TableCell><span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{e.event}</span></TableCell>
+                  <TableCell className="text-xs whitespace-normal text-muted-foreground">{e.detail}</TableCell>
+                </TableRow>
+              ))}
+              {events.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">No identity events yet.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      ) : (
       <div {...enter(1, 80)}>
         <Card className="overflow-x-auto py-0">
           <Table>
@@ -88,6 +135,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </Table>
         </Card>
       </div>
+      )}
     </div>
   );
 }

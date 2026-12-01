@@ -18,7 +18,7 @@ const fail = (file, line, msg) => problems.push(`${path.relative(ROOT, file)}:${
 // Environment variables every service receives from the deploy pipeline.
 const INJECTED = new Set([
   "NODE_ENV", "PORT", "DATABASE_URL", "PUBLIC_URL", "PLATFORM_URL", "PLATFORM_INTERNAL_URL", "PLATFORM_APP_TOKEN",
-  "GIT_SHA", "WORKOS_CLIENT_ID", "WORKOS_API_KEY", "WORKOS_COOKIE_PASSWORD",
+  "GIT_SHA", "WORKOS_CLIENT_ID", "WORKOS_API_KEY", "WORKOS_COOKIE_PASSWORD", "WORKOS_ORGANIZATION_ID",
 ]);
 const namespaces = new Set(allManifests().map((x) => x.id));
 

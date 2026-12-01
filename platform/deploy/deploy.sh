@@ -27,6 +27,8 @@ ssm_arn() { echo "arn:aws:ssm:$REGION:$ACCOUNT:parameter/$P/$1"; }
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 if [ "$MODE" != "--config-only" ]; then
   IMAGE=$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/$P/$ID:$SHA
+  aws ecr describe-repositories --repository-names "$P/$ID" >/dev/null 2>&1 ||
+    aws ecr create-repository --repository-name "$P/$ID" --image-scanning-configuration scanOnPush=true >/dev/null
   aws ecr get-login-password | docker login --username AWS --password-stdin "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com" >/dev/null
   docker build -q -f "$HERE/Dockerfile" --build-arg SERVICE="$WORKSPACE" --build-arg GIT_SHA="$SHA" -t "$IMAGE" "$ROOT"
   docker push -q "$IMAGE"
@@ -36,8 +38,10 @@ IMAGE=$(param "images/$ID")
 
 # 3. Configuration the platform injects. Apps get sign-in and their audit token;
 #    they get no other secret unless platform.yaml declares it.
+[ -n "$(param workos-organization-id)" ] || { echo "Missing /$P/workos-organization-id: re-run bootstrap-aws.sh with WORKOS_ORGANIZATION_ID set." >&2; exit 1; }
 SECRETS='[{"name":"WORKOS_CLIENT_ID","valueFrom":"'$(ssm_arn workos-client-id)'"},
           {"name":"WORKOS_API_KEY","valueFrom":"'$(ssm_arn workos-api-key)'"},
+          {"name":"WORKOS_ORGANIZATION_ID","valueFrom":"'$(ssm_arn workos-organization-id)'"},
           {"name":"WORKOS_COOKIE_PASSWORD","valueFrom":"'$(ssm_arn workos-cookie-password)'"}'
 if [ "$ID" = platform ]; then
   SECRETS+=',{"name":"PLATFORM_SIGNING_SECRET","valueFrom":"'$(ssm_arn signing-secret)'"}'

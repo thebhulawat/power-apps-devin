@@ -17,3 +17,9 @@ export async function getCurrentUser(): Promise<CurrentUser> {
     organizationId,
   };
 }
+
+/** Null when nobody is signed in; only the sign-in page and the header need this. */
+export async function getOptionalUser(): Promise<CurrentUser | null> {
+  const { user } = await withAuth();
+  return user ? getCurrentUser() : null;
+}

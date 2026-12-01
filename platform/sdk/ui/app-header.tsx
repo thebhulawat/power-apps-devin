@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Grip } from "lucide-react";
 import { can } from "../permissions";
-import { getCurrentUser } from "../session";
+import { getOptionalUser } from "../session";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
 
@@ -10,9 +10,10 @@ import { UserMenu } from "./user-menu";
  * in every app: "Apps" always goes back to the platform launcher.
  */
 export async function AppHeader({ current }: { current?: { label: string } }) {
-  const user = await getCurrentUser();
+  const user = await getOptionalUser();
+  if (!user) return null; // the sign-in page
   const platform = process.env.PLATFORM_URL ?? "";
-  const links = [{ href: `${platform}/`, label: "Apps", active: !current ? undefined : false }];
+  const links = [{ href: `${platform}/`, label: "All apps", active: !current ? undefined : false }];
   if (can(user, "platform:audit.view")) links.push({ href: `${platform}/audit`, label: "Audit log", active: undefined });
   if (can(user, "platform:permissions.view"))
     links.push({ href: `${platform}/permissions`, label: "Roles & permissions", active: undefined });
@@ -22,8 +23,11 @@ export async function AppHeader({ current }: { current?: { label: string } }) {
         <a href={`${platform}/`} aria-label="All apps" className="grid size-12 place-items-center transition-colors hover:bg-white/15">
           <Grip className="size-5" />
         </a>
-        <a href={`${platform}/`} className="text-base font-semibold">Internal Tools</a>
-        {current && <Link href="/" className="border-l border-white/40 pl-4 text-base">{current.label}</Link>}
+        {current ? (
+          <Link href="/" className="text-base font-semibold">{current.label}</Link>
+        ) : (
+          <a href={`${platform}/`} className="text-base font-semibold">Internal Tools</a>
+        )}
         <NavLinks links={links} />
         <div className="ml-auto">
           <UserMenu name={user.name} email={user.email} role={user.role} />

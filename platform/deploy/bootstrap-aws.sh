@@ -2,9 +2,9 @@
 # One-time AWS setup for the platform (run by a platform admin, not by the pipeline).
 # Creates: the ECS cluster, the roles ECS Express Mode needs, a role GitHub Actions
 # assumes through OIDC (no AWS keys stored in GitHub), and the platform's secrets.
-# Required env: GITHUB_REPO (owner/name), WORKOS_CLIENT_ID, WORKOS_API_KEY. Safe to re-run.
+# Required env: GITHUB_REPO (owner/name), WORKOS_CLIENT_ID, WORKOS_API_KEY, WORKOS_ORGANIZATION_ID. Safe to re-run.
 set -euo pipefail
-: "${GITHUB_REPO:?}" "${WORKOS_CLIENT_ID:?}" "${WORKOS_API_KEY:?}"
+: "${GITHUB_REPO:?}" "${WORKOS_CLIENT_ID:?}" "${WORKOS_API_KEY:?}" "${WORKOS_ORGANIZATION_ID:?}"
 REGION=${AWS_REGION:-us-east-1}
 P=internal-tools
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -21,10 +21,6 @@ trust() { echo "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\"
 
 aws ecs describe-clusters --clusters $P --query 'clusters[?status==`ACTIVE`].clusterName' --output text | grep -q $P ||
   aws ecs create-cluster --cluster-name $P >/dev/null
-for id in platform refunds; do
-  aws ecr describe-repositories --repository-names $P/$id >/dev/null 2>&1 ||
-    aws ecr create-repository --repository-name $P/$id --image-scanning-configuration scanOnPush=true >/dev/null
-done
 
 role $P-ecs-execution "$(trust ecs-tasks.amazonaws.com)" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
 aws iam put-role-policy --role-name $P-ecs-execution --policy-name read-platform-secrets --policy-document \
@@ -52,6 +48,7 @@ put() { aws ssm put-parameter --name "/$P/$1" --type SecureString --value "$2" -
 keep() { aws ssm get-parameter --name "/$P/$1" >/dev/null 2>&1 || put "$1" "$(openssl rand -base64 32)"; }
 put workos-client-id "$WORKOS_CLIENT_ID"
 put workos-api-key "$WORKOS_API_KEY"
+put workos-organization-id "$WORKOS_ORGANIZATION_ID"
 keep workos-cookie-password
 keep signing-secret
 echo "Done. Set the GitHub repository variable AWS_DEPLOY_ROLE_ARN=arn:aws:iam::$ACCOUNT:role/$P-github-deploy"
