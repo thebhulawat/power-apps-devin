@@ -64,11 +64,12 @@ export async function listIdentityEvents(organizationId: string): Promise<Identi
   const email = Object.fromEntries((await listMembers(organizationId)).map((m) => [m.id, m.email]));
   const query = IDENTITY_EVENTS.map((e) => `events[]=${e}`).join("&");
   // WorkOS returns oldest first, so read the whole window rather than cap the count.
+  // It accepts range_start or after, not both: the cursor carries the window on later pages.
   const since = new Date(Date.now() - IDENTITY_WINDOW_DAYS * 86_400_000).toISOString();
   const events = [];
   let after: string | undefined;
   do {
-    const page = await get(`/events?${query}&range_start=${since}&limit=100${after ? `&after=${after}` : ""}`);
+    const page = await get(`/events?${query}&limit=100&${after ? `after=${after}` : `range_start=${since}`}`);
     events.push(...page.data);
     after = page.list_metadata?.after ?? undefined;
   } while (after);
