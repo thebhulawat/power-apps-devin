@@ -40,6 +40,7 @@ export function ActionPanel(p: { actions: PanelAction[]; hint?: string; run: (ac
                 id="action-note"
                 aria-label="Note"
                 rows={3}
+                maxLength={2000}
                 placeholder="Why are you making this decision?"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}

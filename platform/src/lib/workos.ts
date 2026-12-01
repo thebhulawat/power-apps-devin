@@ -25,7 +25,15 @@ export async function listRoles(): Promise<Role[]> {
 }
 
 export async function listMembers(organizationId: string): Promise<Member[]> {
-  const { data } = await get(`/user_management/organization_memberships?organization_id=${organizationId}&limit=100`);
+  const data = [];
+  let after: string | undefined;
+  do {
+    const page = await get(
+      `/user_management/organization_memberships?organization_id=${organizationId}&limit=100${after ? `&after=${after}` : ""}`
+    );
+    data.push(...page.data);
+    after = page.list_metadata?.after ?? undefined;
+  } while (after);
   return data.map((m: { user_id: string; role?: { slug: string }; user?: { first_name?: string; last_name?: string; email: string } }) => ({
     id: m.user_id,
     name: [m.user?.first_name, m.user?.last_name].filter(Boolean).join(" ") || (m.user?.email ?? m.user_id),
