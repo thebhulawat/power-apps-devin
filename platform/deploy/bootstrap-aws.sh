@@ -2,7 +2,7 @@
 # One-time AWS setup for the platform (run by a platform admin, not by the pipeline).
 # Creates: the ECS cluster, the roles ECS Express Mode needs, a role GitHub Actions
 # assumes through OIDC (no AWS keys stored in GitHub), and the platform's secrets.
-# Required env: GITHUB_REPO (owner/name), WORKOS_CLIENT_ID, WORKOS_API_KEY, WORKOS_ORGANIZATION_ID. Safe to re-run.
+# Required env: GITHUB_REPO (owner/name; needs gh signed in, or GITHUB_OIDC_SUB_PREFIX), WORKOS_CLIENT_ID, WORKOS_API_KEY, WORKOS_ORGANIZATION_ID. Safe to re-run.
 set -euo pipefail
 : "${GITHUB_REPO:?}" "${WORKOS_CLIENT_ID:?}" "${WORKOS_API_KEY:?}" "${WORKOS_ORGANIZATION_ID:?}"
 REGION=${AWS_REGION:-us-east-1}
@@ -33,7 +33,8 @@ aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC" >/de
   aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com >/dev/null
 # Newer repositories put owner and repository ids in the token subject
 # ("repo:owner@123/name@456:ref:..."), so ask GitHub for the prefix instead of assuming "repo:owner/name".
-SUB_PREFIX=${GITHUB_OIDC_SUB_PREFIX:-$(gh api "repos/$GITHUB_REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)}
+SUB_PREFIX=${GITHUB_OIDC_SUB_PREFIX:-$(gh api "repos/$GITHUB_REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty')} ||
+  { echo "Could not read the OIDC subject from GitHub. Sign in with gh, or set GITHUB_OIDC_SUB_PREFIX (e.g. repo:$GITHUB_REPO)." >&2; exit 1; }
 SUB_PREFIX=${SUB_PREFIX:-repo:$GITHUB_REPO}
 GH_TRUST="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"$OIDC\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"$SUB_PREFIX:ref:refs/heads/main\"}}}]}"
 role $P-github-deploy "$GH_TRUST"
