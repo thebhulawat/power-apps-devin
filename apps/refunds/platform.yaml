@@ -1,0 +1,36 @@
+# What the Refunds app needs from the platform. The deploy pipeline reads this:
+# the policy check validates the code against it, permissions and role grants
+# are synced to WorkOS, and the service is deployed and registered from it.
+id: refunds
+name: Refunds
+description: Review customer refunds. Over $500 needs a second approver.
+owner: payments-ops
+icon: receipt-text
+
+# Permissions must be namespaced "<id>:". The app's code may not check any other.
+permissions:
+  refunds:view: Open the Refunds app and see refunds
+  refunds:approve: Approve a refund of $500 or less alone
+  refunds:reject: Reject a refund
+  refunds:propose: Propose approval of a refund over $500
+  refunds:second_approve: Approve as second approver (not the proposer)
+  refunds:reveal: Reveal a masked customer email (logged)
+
+# Which company roles get which of this app's permissions.
+roles:
+  analyst: [refunds:view, refunds:approve, refunds:reject, refunds:propose]
+  approver: [refunds:view, refunds:approve, refunds:reject, refunds:propose, refunds:second_approve, refunds:reveal]
+  admin: [refunds:view, refunds:reveal]
+
+data:
+  database: sqlite            # prototype: seeded SQLite inside the container
+  sensitiveFields: [Refund.customerEmail]
+
+# Environment variables the app may read besides the ones the platform injects.
+secrets: []
+
+runtime:
+  port: 3000
+  cpu: 256
+  memory: 512
+  healthCheckPath: /api/health

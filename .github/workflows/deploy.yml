@@ -1,0 +1,45 @@
+name: Check and deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  id-token: write # GitHub proves its identity to AWS (OIDC); no AWS keys are stored here
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run setup
+      - name: Policy check (platform.yaml vs code)
+        run: npm run policy
+      - run: npm run lint
+      - run: npm test
+
+  deploy:
+    if: github.event_name == 'push' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Sync roles and permissions to WorkOS
+        run: |
+          export WORKOS_API_KEY=$(aws ssm get-parameter --name /internal-tools/workos-api-key --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$WORKOS_API_KEY"
+          npm run workos:sync
+      - run: platform/deploy/deploy.sh platform
+      - run: for app in apps/*/; do platform/deploy/deploy.sh "${app%/}"; done

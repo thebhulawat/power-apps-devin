@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// The one audit log for every app. Append-only: UPDATE and DELETE are rejected
+// by triggers (src/lib/audit.ts). Apps write to it only through POST /api/audit.
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  at         DateTime @default(now())
+  actorId    String
+  actorName  String
+  actorRole  String
+  app        String
+  action     String
+  recordType String
+  recordId   String
+  note       String?
+  before     String? // JSON
+  after      String? // JSON
+
+  @@index([app, recordId])
+}
