@@ -77,7 +77,7 @@ fail, use a permission in an app that its `platform.yaml` does not declare.
 
 ## 3. Deploy to your own AWS account
 
-Needs the AWS CLI with admin credentials and Docker. Costs a few dollars a day while
+Needs the AWS CLI with admin credentials, Docker, and the GitHub CLI signed in (`gh auth login`); the bootstrap asks GitHub how it identifies your repository to AWS. Without `gh`, set `GITHUB_OIDC_SUB_PREFIX=repo:<owner>/<repo>` instead. Costs a few dollars a day while
 running (three small ECS services and a load balancer).
 
 ```bash
