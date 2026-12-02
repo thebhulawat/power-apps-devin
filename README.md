@@ -94,5 +94,4 @@ Other paths: [use the live deploy or deploy to your own AWS account](docs/SETUP.
 - **Audit is not atomic across services.** A failed audit write rolls the change back; a crash in between can leave an audit row for a change that did not commit.
 - **No database provisioning.** Each service uses seeded SQLite inside its container, reset on each deploy, including the audit log. A managed database per app is not built.
 - **Sign-out reaches other apps' open pages within 5 minutes** (token expiry); changes and reveals are refused at once.
-- **Deploy on push is not yet verified end to end**; the live services were deployed by running the same script by hand.
 - **No connector provisioning** (SaaS or company data sources), directory sync, visual builder, preview URLs or audit export to a SIEM.
