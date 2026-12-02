@@ -43,4 +43,8 @@ jobs:
           npm run workos:sync
       # Each service is its own image; clear the previous one so the runner's disk does not fill up.
       - run: platform/deploy/deploy.sh platform && docker system prune -af >/dev/null
-      - run: for app in apps/*/; do platform/deploy/deploy.sh "${app%/}" && docker system prune -af >/dev/null; done
+      - run: |
+          for app in apps/*/; do
+            platform/deploy/deploy.sh "${app%/}"
+            docker system prune -af >/dev/null
+          done
