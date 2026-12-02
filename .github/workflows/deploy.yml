@@ -41,5 +41,6 @@ jobs:
           export WORKOS_API_KEY=$(aws ssm get-parameter --name /internal-tools/workos-api-key --with-decryption --query Parameter.Value --output text)
           echo "::add-mask::$WORKOS_API_KEY"
           npm run workos:sync
-      - run: platform/deploy/deploy.sh platform
-      - run: for app in apps/*/; do platform/deploy/deploy.sh "${app%/}"; done
+      # Each service is its own image; clear the previous one so the runner's disk does not fill up.
+      - run: platform/deploy/deploy.sh platform && docker system prune -af >/dev/null
+      - run: for app in apps/*/; do platform/deploy/deploy.sh "${app%/}" && docker system prune -af >/dev/null; done

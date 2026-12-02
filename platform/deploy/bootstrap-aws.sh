@@ -31,7 +31,11 @@ role $P-ecs-infrastructure "$(trust ecs.amazonaws.com)" arn:aws:iam::aws:policy/
 OIDC=arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.com
 aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC" >/dev/null 2>&1 ||
   aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com >/dev/null
-GH_TRUST="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"$OIDC\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:$GITHUB_REPO:ref:refs/heads/main\"}}}]}"
+# Newer repositories put owner and repository ids in the token subject
+# ("repo:owner@123/name@456:ref:..."), so ask GitHub for the prefix instead of assuming "repo:owner/name".
+SUB_PREFIX=${GITHUB_OIDC_SUB_PREFIX:-$(gh api "repos/$GITHUB_REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)}
+SUB_PREFIX=${SUB_PREFIX:-repo:$GITHUB_REPO}
+GH_TRUST="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"$OIDC\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"$SUB_PREFIX:ref:refs/heads/main\"}}}]}"
 role $P-github-deploy "$GH_TRUST"
 aws iam update-assume-role-policy --role-name $P-github-deploy --policy-document "$GH_TRUST"
 aws iam put-role-policy --role-name $P-github-deploy --policy-name deploy --policy-document "{
