@@ -47,10 +47,46 @@ WorkOS Test Identity Provider. All data is fake.
 | `apps/refunds/`, `apps/kyc/` | The apps. `brief.md` has the rules, `platform.yaml` the declaration |
 | `docs/` | [Key decisions](docs/KEY_DECISIONS.md), [adding an app](docs/NEW_APP.md), [set up and run it yourself](docs/SETUP.md), [Power Apps findings](docs/POWER_APPS_FINDINGS.md) |
 
+## Run it locally
+
+You need Node 22 and a free [WorkOS](https://dashboard.workos.com) account, because
+sign-in is company SSO even on your laptop. The first run takes about 15 minutes, most of
+it in the WorkOS dashboard.
+
+1. **WorkOS, once.** Copy the API key, Client ID and Organization ID from the staging
+   environment, and add the `localhost` redirect URLs.
+   [docs/SETUP.md](docs/SETUP.md#2-run-locally-about-15-minutes) has the exact clicks.
+2. **Install.** `npm install`
+3. **Write `.env.local`** for `platform/`, `apps/refunds/` and `apps/kyc/`. The script in
+   [docs/SETUP.md](docs/SETUP.md#2-run-locally-about-15-minutes) generates all three from
+   your WorkOS values.
+4. **Create roles, people and data, then start.**
+
+   ```bash
+   npm run workos:sync                          # roles and permissions from every platform.yaml
+   node platform/deploy/seed-workos-users.mjs   # the five demo people
+   npm run setup                                # creates and seeds the SQLite databases
+   npm run dev
+   ```
+
+| Service | Local URL |
+| --- | --- |
+| Launcher, audit log, roles | <http://localhost:3000> |
+| Refunds | <http://localhost:3001> |
+| KYC review | <http://localhost:3002> |
+
+Start at the launcher and sign in as `ana@example.com` (analyst), `priya@example.com`
+(approver) or `ada@example.com` (admin).
+
+The checks need no WorkOS account and are what CI runs on every pull request:
+
 ```bash
-npm install && npm run setup && npm run dev     # needs WorkOS keys, see docs/SETUP.md
-npm test && npm run lint && npm run policy
+npm install && npm run setup
+npm run policy && npm run lint && npm test
 ```
+
+Other paths: [use the live deploy or deploy to your own AWS account](docs/SETUP.md), and
+[add an app](docs/NEW_APP.md). `npm run setup` again resets all data.
 
 ## What it does not do
 
